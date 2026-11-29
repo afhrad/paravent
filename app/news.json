@@ -1,5 +1,10 @@
 [
  {
+  "at": "2026-11-29T16:59:55+01:00",
+  "en": "Each world gets a map style: colours, fonts, opacity and height for its names, the hex grid's line, and icons and colours for each kind of pin. Names can bend along an arc and take a look of their own. Set the party anywhere on a map, find anything on it by name, and see a pin's picture by hovering it.",
+  "de": "Jede Welt bekommt einen Kartenstil: Farben, Schriften, Deckkraft und Höhe für ihre Namen, die Linie des Hexrasters sowie Symbole und Farben für jede Art von Nadel. Namen lassen sich entlang eines Bogens biegen und eigens gestalten. Die Gruppe lässt sich überall auf eine Karte setzen, alles darauf beim Namen finden, und eine Nadel zeigt beim Darüberfahren ihr Bild."
+ },
+ {
   "at": "2026-11-27T23:31:38+01:00",
   "en": "Players get a toast when you show them a map, and the toasts of handouts now reach every player at the table.",
   "de": "Spieler bekommen einen Toast, wenn du ihnen eine Karte zeigst, und Handouts erreichen jetzt alle Spieler am Tisch mit ihrem Toast."
@@ -293,10 +298,5 @@
   "at": "2026-11-20T12:16:55+01:00",
   "en": "A broken link in a chapter can be pointed at the right object with one click, and renaming reaches notes too.",
   "de": "Ein kaputter Link im Kapitel lässt sich mit einem Klick auf das richtige Objekt richten, und Umbenennen erreicht auch Notizen."
- },
- {
-  "at": "2026-11-20T12:16:51+01:00",
-  "en": "The gamemaster's home page shows what's new in Paravent since they last looked.",
-  "de": "Die Startseite der Spielleitung zeigt, was in Paravent neu ist, seit sie zuletzt geschaut hat."
  }
 ]
