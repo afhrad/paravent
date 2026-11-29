@@ -252,6 +252,7 @@ class GameStateStore:
             ItemDesign,
             Knowledge,
             Location,
+            MapStyle,
             Mark,
             McpToken,
             Npc,
@@ -338,6 +339,9 @@ class GameStateStore:
         # Each world's factions and the characters' renown with them.
         self.factions: Collection[Faction] = Collection(root / "factions.json", Faction)
         # Each world's day of play, begun and ended from the session page.
+        self.map_styles: Collection[MapStyle] = Collection(
+            root / "map_styles.json", MapStyle
+        )
         self.play_sessions: Collection[PlaySession] = Collection(
             root / "play_sessions.json", PlaySession
         )

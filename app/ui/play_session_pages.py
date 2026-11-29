@@ -53,6 +53,18 @@ def happened_lines(page: Page, world_id: str, happened: Happened) -> list[str]:
         )
     if happened.miles:
         lines.append(t("session.happened.miles", distance=page.u.miles(round(happened.miles, 1))))
+    for name, miles, start, end in happened.journeys:
+        distance = page.u.miles(round(miles, 1))
+        if start and end and start != end:
+            line = t("session.happened.journey_between", map=name, distance=distance,
+                     start=start, end=end)  # fmt: skip
+        elif end:
+            line = t("session.happened.journey_to", map=name, distance=distance, end=end)
+        elif start:
+            line = t("session.happened.journey_from", map=name, distance=distance, start=start)
+        else:
+            line = t("session.happened.journey", map=name, distance=distance)
+        lines.append(line)
     if happened.travel_encounters:
         lines.append(t.plural("session.happened.encounters", happened.travel_encounters))
     for outcome in happened.chases:

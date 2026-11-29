@@ -496,7 +496,12 @@ class MapPin(GameStateModel):
 # adds has none of these roles.
 LayerRole = Literal["places", "names", "roads", "notes", ""]
 # How a name written on a map looks: its style comes from the theme.
-LabelStyle = Literal["settlement", "region", "water", "feature"]
+# A name style's key: one of the world's map style (documentation/MAPS.md §7b), the four
+# built in or one the gamemaster added.
+LabelStyle = str
+STYLE_KEY = r"^[a-z0-9-]{1,24}$"
+# A colour as the style editor gives it; empty: the theme's own.
+HEX_COLOUR = r"^(#[0-9a-fA-F]{6})?$"
 
 
 class MapLayer(GameStateModel):
@@ -514,18 +519,71 @@ class MapLayer(GameStateModel):
     players: bool = False
 
 
+class NameLook(GameStateModel):
+    """How a name is written (documentation/MAPS.md §7b): its colour (empty: the
+    theme's), font, weight, slant, capitals, letter spacing in em, and its text height
+    (``scale``) in percent of a map's longer side, and how opaque it is (1 solid, 0.1
+    barely there, the map showing through)."""
+
+    color: str = Field(default="", pattern=HEX_COLOUR)
+    font: Literal["body", "ui", "serif", "mono"] = "body"
+    bold: bool = False
+    italic: bool = False
+    caps: bool = False
+    spacing: float = Field(default=0, ge=0, le=1)
+    scale: float = Field(default=1, gt=0, le=5)
+    opacity: float = Field(default=1, ge=0.1, le=1)
+
+
 class MapLabel(GameStateModel):
     """A name written on a map, a town's or a river's: where, how large in the picture's
-    pixels (so it grows and shrinks with the map), in which style, turned how far."""
+    pixels (so it grows and shrinks with the map), in which style, turned how far, and
+    bent how far along an arc (``curve``: 100 about 110° arching up, -100 sagging down,
+    0 straight)."""
 
     id: str = Field(default_factory=_new_id)
     layer: str = ""
     x: float
     y: float
     text: str = Field(max_length=80)
-    style: LabelStyle = "settlement"
+    style: LabelStyle = Field(default="settlement", pattern=STYLE_KEY)
     size: float = Field(gt=0)
     angle: float = 0
+    curve: float = Field(default=0, ge=-100, le=100)
+    # Its own look, written instead of its style's (a name squeezed into a narrow
+    # valley, a capital in red); None follows the style.
+    look: NameLook | None = None
+
+
+class MapNameStyle(NameLook):
+    """A kind of name on a world's maps, its look shared by every name of it."""
+
+    key: str = Field(pattern=STYLE_KEY)
+    name: str = Field(min_length=1, max_length=40)
+
+
+class MapKindStyle(GameStateModel):
+    """How a kind of pin looks on a world's maps: its icon (empty: the kind's own) and
+    its disc's colour (empty: the theme's)."""
+
+    icon: str = Field(default="", max_length=40)
+    color: str = Field(default="", pattern=HEX_COLOUR)
+
+
+class MapStyle(Record):
+    """How a world's maps are drawn (documentation/MAPS.md §7b); the id is the world's.
+    The name styles in order, the hex grid's line, the pins' names, and each kind of
+    pin's icon and colour."""
+
+    names: list[MapNameStyle] = Field(default_factory=list)
+    grid_color: str = Field(default="", pattern=HEX_COLOUR)
+    grid_opacity: float = Field(default=0.45, ge=0.05, le=1)
+    grid_width: float = Field(default=1, ge=0.5, le=6)
+    pin_text_color: str = Field(default="", pattern=HEX_COLOUR)
+    pin_text_size: float = Field(default=12, ge=8, le=32)
+    pin_text_bold: bool = True
+    pin_text_italic: bool = False
+    kinds: dict[str, MapKindStyle] = Field(default_factory=dict)
 
 
 # What a route on a map is (documentation/MAPS.md §8): a road or a trail is a path
@@ -588,6 +646,19 @@ class TrailLeg(GameStateModel):
     miles: float = Field(default=0, ge=0)
 
 
+class PartySpot(GameStateModel):
+    """Where the party is on a map (documentation/MAPS.md §8c): a spot in the picture's
+    pixels and the world's minute it got there; on a road, which and how far along it
+    (miles), and where that journey was headed, for the travel dialog."""
+
+    x: float
+    y: float
+    at: int = 0
+    route: str | None = None
+    route_at: float | None = None
+    route_to: float | None = None
+
+
 class WorldMap(Record):
     """A map of a world or of one adventure (documentation/MAPS.md §2): a picture of the
     gamemaster's with a scale. Called WorldMap so it does not shadow ``map``. An
@@ -619,6 +690,8 @@ class WorldMap(Record):
     # it too (documentation/MAPS.md §8c).
     trail: list[TrailLeg] = Field(default_factory=list)
     trail_players: bool = False
+    # Where the party is on this map, placed by hand or by a journey along a road.
+    party: PartySpot | None = None
 
 
 SoundKind = Literal["effect", "ambience", "music"]
@@ -2088,6 +2161,9 @@ class Knowledge(Record):
 
 __all__ = [
     "LabelStyle",
+    "MapKindStyle",
+    "MapNameStyle",
+    "MapStyle",
     "MapRoute",
     "RouteKind",
     "RouteStretch",

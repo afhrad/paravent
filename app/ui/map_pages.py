@@ -38,7 +38,7 @@ from htpy import (
 from htpy import input as input_el
 from markupsafe import Markup
 
-from app.models.gamestate import Adventure, MapView, World, WorldMap, shown_source
+from app.models.gamestate import Adventure, MapStyle, MapView, World, WorldMap, shown_source
 from app.services.map_tiles import MAX_BYTES, TileJob, max_zoom, needs_tiles
 from app.services.maps import LONG_UNITS, UNITS
 from app.services.search import SearchHit
@@ -59,6 +59,7 @@ from app.ui.library_links import (
     media_url,
     world_url,
 )
+from app.ui.map_styles import FONTS, name_options, names_json, style_dialog, style_sheet
 from app.ui.tool_dialog import create_form, new_button, tool_dialog
 
 MAPS_URL = "/gm/maps"
@@ -311,9 +312,14 @@ def _crumbs(
     return crumbs(page, *trail)
 
 
-def _words(page: Page) -> str:
+def _words(page: Page, style: MapStyle | None = None) -> str:
     """What the map's script writes, in the reader's language."""
     t = page.t
+    styles = (
+        dict(name_options(page, style))
+        if style is not None
+        else {k: t(f"atlas.label.style.{k}") for k in LABEL_STYLES}
+    )
     return json.dumps(
         {
             "total": t("atlas.ruler.total"),
@@ -327,6 +333,11 @@ def _words(page: Page) -> str:
             "no_scale": t("atlas.no_scale"),
             "pin_place": t("atlas.pin.tap"),
             "pin_for": t("atlas.pin.tap_for"),
+            "party_place": t("atlas.party.tap"),
+            "find_none": t("atlas.find.none"),
+            "find_label": t("atlas.find.label"),
+            "find_route": t("atlas.find.route"),
+            "find_frame": t("atlas.find.frame"),
             "frame_start": t("atlas.frame.corner_start"),
             "frame_end": t("atlas.frame.corner_end"),
             "frame_drawn": t("atlas.frame.drawn"),
@@ -343,9 +354,16 @@ def _words(page: Page) -> str:
             "layer": t("atlas.layer.one"),
             "text": t("atlas.label.text"),
             "style": t("atlas.label.style"),
-            "styles": {k: t(f"atlas.label.style.{k}") for k in LABEL_STYLES},
+            "styles": styles,
             "size": t("atlas.label.size"),
             "angle": t("atlas.label.angle"),
+            "curve": t("atlas.label.curve"),
+            "own_look": t("atlas.label.own_look"),
+            "look": {
+                k: t(f"atlas.style.{k}")
+                for k in ("scale", "colour", "font", "bold", "italic", "caps", "spacing", "opacity")
+            },
+            "fonts": {k: [t(f"atlas.style.font.{k}"), css] for k, css in FONTS.items()},
             "remove_label": t("atlas.label.remove"),
             "locked": t("atlas.layer.locked_note"),
             "route_place": t("atlas.route.tap"),
@@ -606,6 +624,8 @@ class PinView:
     excerpt: str
     gone: bool
     note: str = ""
+    # The larger picture the hover card shows: the portrait or token, else the kind's.
+    picture: str = ""
 
 
 @dataclass(frozen=True)
@@ -649,6 +669,8 @@ class LabelView:
     style: str
     size: float
     angle: float
+    curve: float = 0
+    look: dict[str, Any] | None = None  # its own look (ui.map_styles.look_json)
 
 
 @dataclass(frozen=True)
@@ -752,15 +774,34 @@ def _pin_dialog(page: Page, found: WorldMap, candidates: Sequence[Candidate]) ->
     place made here, or a note. The spot comes from the tap on the map."""
     t = page.t
     rows = [
-        label(class_="map-pin-choice", data_pin_text=f"{c.name} {c.where}".casefold())[
+        label(
+            class_="map-pin-choice",
+            data_pin_text=f"{c.name} {c.where}".casefold(),
+            data_pin_kind=c.kind,
+        )[
             input_el(type="radio", name="choice", value=f"{c.kind}:{c.id}", required=True),
             span(class_="map-pin-choice-kind muted")[t(f"atlas.pin.kind.{c.kind}")],
             span[c.name],
-            span(class_="muted")[c.where] if c.where else None,
+            span(class_="muted")[f"({c.where})"] if c.where else None,
         ]
         for kind in _PIN_ORDER
         for c in candidates
         if c.kind == kind
+    ]
+    # A pill per kind there is to choose from, narrowing the list; places first, as a
+    # pin most often marks one (all when the world has none yet).
+    present = [k for k in _PIN_ORDER if any(c.kind == k for c in candidates)]
+    first = "place" if "place" in present else ""
+    pills = div(class_="map-pin-kinds", role="group", aria_label=t("atlas.pin.kinds.label"))[
+        [
+            button(
+                type="button",
+                class_="chip",
+                data_pin_kind_pill=k,
+                aria_pressed="true" if k == first else "false",
+            )[t(f"atlas.pin.kinds.{k or 'all'}")]
+            for k in (*present, "")
+        ]
     ]
     return tool_dialog(
         page,
@@ -795,7 +836,8 @@ def _pin_dialog(page: Page, found: WorldMap, candidates: Sequence[Candidate]) ->
             )
             if rows
             else None,
-            div(class_="map-pin-list")[rows] if rows else None,
+            pills if len(present) > 1 else None,
+            div(class_="map-pin-list", data_pin_kind_shown=first)[rows] if rows else None,
             div(class_="field map-pin-books-field")[
                 label(for_="f-pin-books")[t("atlas.pin.books")],
                 input_el(
@@ -871,10 +913,63 @@ def _frame_dialog(page: Page, found: WorldMap, framable: Sequence[WorldMap]) -> 
 LABEL_STYLES = ("settlement", "region", "water", "feature")
 
 
-def _label_dialog(page: Page, found: WorldMap) -> Element:
-    """A name written where the map was tapped: its words, style, size and turn. The
-    size is in the picture's pixels; the script fills one that reads well at the zoom
-    it was tapped at."""
+def _find_field(page: Page) -> Element:
+    """*Find on the map*: what lies on it by name, the matches listed beneath; the
+    script searches what the viewer holds and centres on the one chosen."""
+    t = page.t
+    return div(class_="map-find", data_map_find="")[
+        input_el(
+            type="search",
+            class_="map-find-input",
+            placeholder=t("atlas.find.placeholder"),
+            aria_label=t("atlas.find.placeholder"),
+            autocomplete="off",
+        ),
+        ul(class_="map-find-results", role="listbox", hidden=True),
+    ]
+
+
+def _party_dialog(page: Page, found: WorldMap, here: bool) -> Element:
+    """The party put where the map was tapped, off any road (documentation/MAPS.md §8c):
+    with the way from where it was (``here``: it is on this map) drawn onto its trail,
+    or taken off the map."""
+    t = page.t
+    url = map_url(found.id)
+    return tool_dialog(
+        page,
+        "party",
+        t("atlas.party.title"),
+        [
+            form(method="post", action=f"{url}/party", class_="stack-form map-party-form")[
+                hidden("x", ""),
+                hidden("y", ""),
+                p(class_="field-hint")[t("atlas.party.lede")],
+                label(class_="check-inline")[
+                    input_el(type="checkbox", name="trail", value="1", checked=True),
+                    span[t("atlas.party.trail")],
+                ]
+                if here
+                else None,
+                div(class_="form-actions")[
+                    button(type="submit", class_="btn btn-primary")[
+                        icon("users", "sm"), span[t("atlas.party.submit")]
+                    ]
+                ],
+            ],
+            form(method="post", action=f"{url}/party/clear", class_="inline-form")[
+                button(type="submit", class_="btn btn-sm btn-ghost btn-danger")[
+                    icon("x", "sm"), span[t("atlas.party.clear")]
+                ]
+            ]
+            if here
+            else None,
+        ],
+    )
+
+
+def _label_dialog(page: Page, found: WorldMap, style: MapStyle | None = None) -> Element:
+    """A name written where the map was tapped: its words, style and turn; its size is
+    its style's text height (documentation/MAPS.md §7b)."""
     t = page.t
     return tool_dialog(
         page,
@@ -890,14 +985,17 @@ def _label_dialog(page: Page, found: WorldMap) -> Element:
             div(class_="field")[
                 label(for_="f-label-style")[t("atlas.label.style")],
                 select(id="f-label-style", name="style")[
-                    [option(value=k)[t(f"atlas.label.style.{k}")] for k in LABEL_STYLES]
+                    [
+                        option(value=k)[shown]
+                        for k, shown in (
+                            name_options(page, style)
+                            if style is not None
+                            else [(k, t(f"atlas.label.style.{k}")) for k in LABEL_STYLES]
+                        )
+                    ]
                 ],
             ],
             div(class_="inline-fields map-label-numbers")[
-                div(class_="field")[
-                    label(for_="f-label-size")[t("atlas.label.size")],
-                    input_el(id="f-label-size", name="size", type="number", min="1", step="any"),
-                ],
                 div(class_="field")[
                     label(for_="f-label-angle")[t("atlas.label.angle")],
                     input_el(
@@ -1399,10 +1497,11 @@ def map_page(
     error: str | None = None,
     player: bool = False,
     recipients: Sequence[tuple[str, str]] = (),
+    style: MapStyle | None = None,
 ) -> Element:
     """One map in its viewer: zoom and drag, the ruler, the scale, its pins and the maps
-    lying on it. As a ``player`` sees it: what lies on the layers they see, the ruler,
-    nothing to change."""
+    lying on it, drawn in its world's map ``style``. As a ``player`` sees it: what lies
+    on the layers they see, the ruler, nothing to change."""
     around = around or MapContext()
     t = page.t
     url = player_map_url(found.id) if player else map_url(found.id)
@@ -1426,7 +1525,8 @@ def map_page(
         data_metric="1" if page.u.metric else "",
         data_lang=page.lang,
         data_view=json.dumps(view.model_dump()) if view is not None else "",
-        data_words=_words(page),
+        data_words=_words(page, style),
+        data_styles=json.dumps(names_json(style), ensure_ascii=False) if style else None,
         data_pins=_pins_json(around.pins),
         data_frames=_frames_json(around.frames),
         data_layers=_layers_json(around.layers),
@@ -1448,6 +1548,7 @@ def map_page(
             found.name,
             div(class_="map-page")[
                 link(rel="stylesheet", href=asset("/static/js/leaflet/leaflet.css")),
+                style_sheet(style) if style is not None else None,
                 crumbs(page, (t("nav.maps"), PLAYER_MAPS_URL), (found.name, None)),
                 div(class_="map-head")[
                     div(class_="map-head-main")[
@@ -1468,6 +1569,7 @@ def map_page(
                     )[icon("ruler", "sm"), span[t("atlas.ruler.button")]]
                     if scale is not None
                     else None,
+                    _find_field(page) if ready else None,
                     span(class_="map-readout muted", aria_live="polite", data_map_readout=""),
                 ],
                 div(class_="map-body")[
@@ -1485,6 +1587,7 @@ def map_page(
         found.name,
         div(class_="map-page")[
             link(rel="stylesheet", href=asset("/static/js/leaflet/leaflet.css")),
+            style_sheet(style) if style is not None else None,
             _crumbs(page, world, adventure, (found.name, None)),
             notice(notice_text),
             alert(error),
@@ -1541,6 +1644,9 @@ def map_page(
                 button(
                     type="button", class_="btn btn-sm", data_map_tool="route", aria_pressed="false"
                 )[icon("footprints", "sm"), span[t("atlas.route.button")]],
+                button(
+                    type="button", class_="btn btn-sm", data_map_tool="party", aria_pressed="false"
+                )[icon("users", "sm"), span[t("atlas.party.button")]],
                 button(type="button", class_="btn btn-sm btn-ghost", data_map_tool="frame")[
                     icon("map", "sm"), span[t("atlas.frame.button")]
                 ]
@@ -1557,11 +1663,17 @@ def map_page(
                 )[icon("image", "sm"), span[t("atlas.picture.button")]]
                 if ready
                 else None,
+                a(href="?tool=style", class_="btn btn-sm btn-ghost", data_dialog="tool-style")[
+                    icon("palette", "sm"), span[t("atlas.style.button")]
+                ]
+                if style is not None
+                else None,
                 a(href="?tool=grid", class_="btn btn-sm btn-ghost", data_dialog="tool-grid")[
                     icon("hexagon", "sm"), span[t("atlas.grid.button")]
                 ]
                 if scale is not None
                 else None,
+                _find_field(page) if ready else None,
                 span(class_="map-readout muted", aria_live="polite", data_map_readout="")[
                     t("atlas.ruler.needs_scale") if scale is None else None
                 ],
@@ -1580,7 +1692,9 @@ def map_page(
             _grid_dialog(page, found) if scale is not None else None,
             _picture_dialog(page, found, around.layers, around.grid, recipients) if ready else None,
             _pin_dialog(page, found, around.candidates),
-            _label_dialog(page, found),
+            _label_dialog(page, found, style),
+            style_dialog(page, f"{url}/style", style) if style is not None else None,
+            _party_dialog(page, found, around.party is not None),
             _route_dialog(page, found),
             _travel_dialog(page, found, travel_choices)
             if around.travel and travel_choices is not None

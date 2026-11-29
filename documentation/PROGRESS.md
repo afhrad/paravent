@@ -1330,6 +1330,18 @@ Status legend: **[x]** done · **[~]** partially done · **[ ]** not started
 - [x] **A monthly budget for the Claude API** (2026-11-27, TRANSLATION.md §7 note):
       `PARAVENT_TRANSLATE_BUDGET`; nothing is sent once the month's estimate reaches it,
       runs stop saying why, the overview shows what is left
+- [x] **Maps: the party anywhere, finding, journeys in the note** (2026-11-27, MAPS.md
+      §6, §8c): the *Party* tool puts the party off the roads, drawing the way onto the
+      trail if wanted; a search field finds pins, names, roads and framed maps; *End the
+      session* lists the trail's journeys with the places nearest their ends
+- [x] **Maps: curved names** (2026-11-27, MAPS.md §7): a *Curve* slider on a name's card
+      bends it along an arc as it is dragged, drawn the same in the map's picture. Menus
+      of the page no longer fall beneath a map (its panes kept in their own stacking)
+- [x] **Maps: the world's map style** (2026-11-28, MAPS.md §7b): editable and own name
+      styles, the hex grid's colour, the pins' names, each kind of pin's icon and colour,
+      for all of a world's maps and their pictures; a hover card on every pin; a name may
+      take its own look (height, colour, font, spacing, opacity) over its style's; the cards on
+      the map move by their heading and close with Esc
 - [x] **Maps: a cache gone is cut again** (2026-11-27, MAPS.md §4): a missing thumbnail
       or tile starts the cutting as opening the map does (a failed one only by opening);
       `python -m app.cli maps tiles` cuts every large map's missing tiles at once. Found

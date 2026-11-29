@@ -103,6 +103,7 @@ from app.services.lifestyle import LifestyleService, costs_2014, costs_2024
 from app.services.locations import LocationService
 from app.services.machine_translation import MachineTranslator
 from app.services.magic_crafting import CraftRule, Formulas, rule_from
+from app.services.map_styles import MapStyles
 from app.services.map_tiles import MapTiles
 from app.services.maps import MapService
 from app.services.mcp_tokens import McpTokenService
@@ -335,7 +336,13 @@ class StoreRegistry:
             self.settings.map_max_pixels,
             entry_name=self._entry_name,
             log=self.protocol.append,
+            name_styles=self.map_styles.heights,
         )
+
+    @cached_property
+    def map_styles(self) -> MapStyles:
+        """How each world's maps are drawn (documentation/MAPS.md §7b)."""
+        return MapStyles(self.gamestate)
 
     def _entry_name(self, ident: str) -> str | None:
         """An entry of the books (or the table's homebrew) by ``category|name|source``,

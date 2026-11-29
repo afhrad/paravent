@@ -156,7 +156,7 @@
     if (mode) map.doubleClickZoom.disable(); else map.doubleClickZoom.enable();
     if (DRAWING[mode]) map.dragging.disable(); else map.dragging.enable();
     if (rulerButton) rulerButton.setAttribute('aria-pressed', mode === 'ruler' ? 'true' : 'false');
-    ['pin', 'label', 'route'].forEach(function (tool) {
+    ['pin', 'label', 'route', 'party'].forEach(function (tool) {
       var b = document.querySelector('[data-map-tool="' + tool + '"]');
       if (b) b.setAttribute('aria-pressed', mode === tool ? 'true' : 'false');
     });
@@ -372,6 +372,21 @@
     });
   }
 
+  function pinHover(pin) {
+    var picture = node('span', { 'class': 'map-pin-hover-picture' });
+    picture.innerHTML = pin.picture || pin.token;  // the server's own markup
+    return node('div', { 'class': 'map-pin-hover' }, [
+      picture,
+      node('span', { 'class': 'map-pin-hover-text' }, [
+        node('span', { 'class': 'eyebrow', text: (words.kinds || {})[pin.kind] || pin.kind }),
+        node('b', { text: shownName(pin) || '' }),
+        pin.label && pin.name && pin.label !== pin.name
+          ? node('span', { 'class': 'muted', text: pin.name }) : null,
+        pin.excerpt ? node('span', { 'class': 'map-pin-hover-excerpt', text: pin.excerpt }) : null
+      ])
+    ]);
+  }
+
   function addPin(pin) {
     var marker = L.marker(toLatLng(pin.x, pin.y), {
       icon: pinIcon(pin), draggable: !player && !isLocked(pin.layer), keyboard: true,
@@ -380,6 +395,14 @@
     });
     marker.options.layerId = groupOf(pin.layer);
     marker.bindPopup(function () { return pinCard(pin, marker); }, { minWidth: 220, maxWidth: 300 });
+    // Hovering shows what the pin is: its picture, name, kind and a line of its notes.
+    // Not on touch, where a tap opens the card; not while the card is open.
+    if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+      marker.bindTooltip(function () { return pinHover(pin); }, {
+        direction: 'top', offset: [0, -16], className: 'map-pin-tip', opacity: 1
+      });
+      marker.on('popupopen', function () { marker.closeTooltip(); });
+    }
     passTaps(marker);
     marker.on('dragend', function () {
       var at = toPixels(marker.getLatLng());
@@ -393,13 +416,147 @@
 
   // -- names written on the map: sized in the picture's pixels, turned, styled ----------
 
-  var STYLE_SCALE = { settlement: 1, region: 1.5, water: 1.1, feature: 0.8 };
+  // The world's name styles (documentation/MAPS.md §7b): how each is measured for its
+  // curve, and the size a new name of it starts at beside a settlement's.
+  var nameStyles = {};
+  JSON.parse(el.dataset.styles || '[]').forEach(function (s) { nameStyles[s.key] = s; });
+  // A style's text height, in percent of the map's longer side; a name is that large.
+  var STYLE_HEIGHT = { settlement: 1, region: 1.5, water: 1.1, feature: 0.8 };
+  Object.keys(nameStyles).forEach(function (k) { STYLE_HEIGHT[k] = nameStyles[k].scale; });
+  function heightSize(height) {
+    var side = Math.max(+el.dataset.width || 0, +el.dataset.height || 0);
+    return Math.round(side * height / 100 * 10) / 10;
+  }
+  function styleSize(key) { return heightSize(STYLE_HEIGHT[key] || 1); }
+  // A name's size: its own look's height, else its style's.
+  function sizeOf(label) { return label.look ? heightSize(label.look.scale) : styleSize(label.style); }
+  // How a style writes its names, as a name's own look starts from it.
+  function styleLook(key) {
+    var own = nameStyles[key];
+    if (own) {
+      return { color: own.color || '', font: Object.keys(words.fonts || {}).filter(function (k) {
+        return words.fonts[k][1] === own.font; })[0] || 'body', bold: own.bold, italic: own.italic,
+        caps: own.caps, spacing: own.spacing, scale: own.scale,
+        opacity: own.opacity == null ? 1 : own.opacity };
+    }
+    return { color: '', font: 'body', bold: key === 'settlement', italic: key === 'water' || key === 'feature',
+      caps: key === 'region', spacing: key === 'region' ? 0.3 : 0, scale: STYLE_HEIGHT[key] || 1, opacity: 1 };
+  }
+  function lookFont(look) {
+    return look.css_font || ((words.fonts || {})[look.font] || [])[1] || 'var(--font-body)';
+  }
+
+  // A name's width at a font size of 100, as its style draws it, to bend it by.
+  var measure = document.createElement('canvas').getContext('2d');
+  var bodyFont = getComputedStyle(el).fontFamily || 'sans-serif';
+  // A canvas reads no CSS variables: a style's ``var(--font-body)`` becomes its value.
+  function fontOf(css) {
+    var found = /^var\((--[\w-]+)\)$/.exec((css || '').trim());
+    if (!found) return css || bodyFont;
+    return getComputedStyle(document.documentElement).getPropertyValue(found[1]).trim() || bodyFont;
+  }
+  function textWidth(label) {
+    var own = label.look ? { italic: label.look.italic, bold: label.look.bold, caps: label.look.caps,
+      spacing: label.look.spacing, font: lookFont(label.look) } : nameStyles[label.style];
+    var region = label.style === 'region';
+    var italic = own ? own.italic : label.style === 'water' || label.style === 'feature';
+    var weight = own ? (own.bold ? '700' : '400') : label.style === 'settlement' ? '700' : region ? '600' : '400';
+    var caps = own ? own.caps : region;
+    var spacing = own ? own.spacing : region ? 0.3 : 0;
+    var text = caps ? label.text.toUpperCase() : label.text;
+    measure.font = (italic ? 'italic ' : '') + weight + ' 100px ' + (own ? fontOf(own.font) : bodyFont);
+    return measure.measureText(text).width + 100 * spacing * text.length;
+  }
+
+  // A curved name (MAPS.md §7): SVG text along a circle's arc, in units where 100 is the
+  // name's font size, so it grows with the map as a straight one does; 100 arches it up,
+  // -100 sags it down.
+  var SVG = 'http://www.w3.org/2000/svg';
+  // How far 100 bends a name (about 110°, not a half circle: gentle enough to read), and
+  // the letter spacing a bent name gains, in letter heights at full curve, so its letters
+  // do not crowd at their feet. The picture bends the same (app/services/map_picture.py).
+  var CURVE_MAX = Math.PI * 0.6;
+  var CURVE_SPACING = 0.12;
+  function curvedText(label) {
+    var amount = Math.abs(label.curve) / 100;
+    var extra = 0.03 + CURVE_SPACING * amount;  // added letter spacing, in letter heights
+    var w = Math.max(textWidth(label) + 100 * extra * label.text.length, 1);
+    var bend = amount * CURVE_MAX;  // the arc the name spans
+    var r = w / bend;
+    var room = Math.min(bend * 1.6 + 0.4, Math.PI * 1.9);  // a path longer than the name
+    var up = label.curve > 0;
+    var cx = w / 2, cy = up ? 70 + r : 70 - r;
+    var mid = up ? -Math.PI / 2 : Math.PI / 2;
+    var a1 = up ? mid - room / 2 : mid + room / 2;
+    var a2 = up ? mid + room / 2 : mid - room / 2;
+    var d = 'M ' + (cx + r * Math.cos(a1)).toFixed(2) + ' ' + (cy + r * Math.sin(a1)).toFixed(2) +
+      ' A ' + r.toFixed(2) + ' ' + r.toFixed(2) + ' 0 ' + (room > Math.PI ? 1 : 0) + ' ' +
+      (up ? 1 : 0) + ' ' + (cx + r * Math.cos(a2)).toFixed(2) + ' ' + (cy + r * Math.sin(a2)).toFixed(2);
+    var id = 'map-curve-' + label.id;
+    var svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'map-label-curve');
+    svg.setAttribute('viewBox', '0 0 ' + w.toFixed(2) + ' 100');
+    svg.style.width = (w / 100) + 'em';
+    var path = document.createElementNS(SVG, 'path');
+    path.setAttribute('id', id);
+    path.setAttribute('d', d);
+    path.setAttribute('fill', 'none');
+    var text = document.createElementNS(SVG, 'text');
+    text.setAttribute('font-size', '100');
+    var own = label.look || nameStyles[label.style];
+    var spacing = own ? own.spacing : label.style === 'region' ? 0.3 : 0;
+    text.style.letterSpacing = (100 * (spacing + extra)).toFixed(1) + 'px';
+    var along = document.createElementNS(SVG, 'textPath');
+    along.setAttribute('href', '#' + id);
+    along.setAttribute('startOffset', '50%');
+    along.setAttribute('text-anchor', 'middle');
+    along.textContent = label.text;
+    text.appendChild(along);
+    svg.appendChild(path);
+    svg.appendChild(text);
+    return svg;
+  }
 
   function labelIcon(label) {
-    var text = node('span', { 'class': 'map-label map-label-' + label.style, text: label.text });
+    var curved = label.curve && Math.abs(label.curve) >= 1;
+    var text = node('span', { 'class': 'map-label map-label-' + label.style +
+      (curved ? ' is-curved' : ''), text: curved ? '' : label.text });
+    if (curved) text.appendChild(curvedText(label));
     text.style.setProperty('--s', String(label.size));
     text.style.setProperty('--a', label.angle + 'deg');
+    // Its own look, written over its style's rules.
+    var look = label.look;
+    if (look) {
+      text.style.fontFamily = lookFont(look);
+      text.style.fontWeight = look.bold ? '700' : '400';
+      text.style.fontStyle = look.italic ? 'italic' : 'normal';
+      text.style.textTransform = look.caps ? 'uppercase' : 'none';
+      text.style.letterSpacing = look.spacing + 'em';
+      if (look.color) text.style.color = look.color;
+      text.style.opacity = String(look.opacity == null ? 1 : look.opacity);
+    }
     return L.divIcon({ className: 'map-label-anchor', html: text.outerHTML, iconSize: [0, 0] });
+  }
+
+  // The straight positions a name's turn and curve snap to while dragged, marked as
+  // ticks under their sliders: level, upright and upside down; no curve.
+  var ANGLE_SNAPS = [-180, -90, 0, 90, 180];
+  var CURVE_SNAPS = [-100, -75, -50, -25, 0, 25, 50, 75, 100];
+  var SNAP = 4;  // how near, in the slider's own steps
+  function snapping(slider, snaps, id) {
+    var list = node('datalist', { id: id }, snaps.map(function (v) {
+      return node('option', { value: String(v) });
+    }));
+    slider.setAttribute('list', id);
+    slider.snapList = list;
+    // Registered first, so the listeners after it read the snapped value.
+    slider.addEventListener('input', function () {
+      var v = +slider.value;
+      snaps.forEach(function (p) { if (Math.abs(v - p) <= SNAP) v = p; });
+      if (v !== +slider.value) slider.value = String(v);
+      slider.classList.toggle('is-snapped', snaps.indexOf(v) >= 0);
+    });
+    slider.classList.toggle('is-snapped', snaps.indexOf(+slider.value) >= 0);
   }
 
   function labelCard(label, marker) {
@@ -412,32 +569,130 @@
       if (k === label.style) opt.selected = true;
       style.appendChild(opt);
     });
-    var size = node('input', { type: 'number', name: 'size', min: '1', step: 'any',
-      value: String(label.size), 'aria-label': words.size, title: words.size });
     var angle = node('input', { type: 'range', name: 'angle', min: '-180', max: '180', step: '1',
       value: String(label.angle), 'aria-label': words.angle, title: words.angle });
+    snapping(angle, ANGLE_SNAPS, 'map-angle-snaps-' + label.id);
     angle.addEventListener('input', function () {
       label.angle = +angle.value;
       marker.setIcon(labelIcon(label));
+      scaleLabels();
+    });
+    var curve = node('input', { type: 'range', name: 'curve', min: '-100', max: '100', step: '1',
+      value: String(label.curve || 0), 'aria-label': words.curve, title: words.curve });
+    snapping(curve, CURVE_SNAPS, 'map-curve-snaps-' + label.id);
+    curve.addEventListener('input', function () {
+      label.curve = +curve.value;
+      marker.setIcon(labelIcon(label));
+      scaleLabels();
+    });
+    // Its own look (MAPS.md §7): a height, colour, font, weight, slant, capitals and
+    // spacing of its own, starting from its style's; every change shows at once.
+    var start = label.look || styleLook(label.style);
+    var own = node('input', { type: 'checkbox', name: 'own', value: '1' });
+    own.checked = !!label.look;
+    var look = {
+      scale: node('input', { type: 'number', min: '0.2', max: '5', step: '0.1',
+        value: String(start.scale), 'aria-label': words.look.scale }),
+      colorOn: node('input', { type: 'checkbox', 'aria-label': words.look.colour, title: words.look.colour }),
+      color: node('input', { type: 'color', value: start.color || '#4560dc', 'aria-label': words.look.colour }),
+      font: node('select', { 'aria-label': words.look.font }),
+      spacing: node('input', { type: 'number', min: '0', max: '1', step: '0.05',
+        value: String(start.spacing), 'aria-label': words.look.spacing }),
+      opacity: node('input', { type: 'range', min: '0.1', max: '1', step: '0.05',
+        value: String(start.opacity == null ? 1 : start.opacity), 'aria-label': words.look.opacity })
+    };
+    look.colorOn.checked = !!start.color;
+    Object.keys(words.fonts || {}).forEach(function (k) {
+      var opt = node('option', { value: k, text: words.fonts[k][0] });
+      if (k === start.font) opt.selected = true;
+      look.font.appendChild(opt);
+    });
+    function toggle(key, glyph, on) {
+      var box = node('input', { type: 'checkbox', 'class': 'sr-only', 'aria-label': words.look[key] });
+      box.checked = !!on;
+      look[key] = box;
+      return node('label', { 'class': 'style-toggle', title: words.look[key] },
+        [box, node('span', { 'aria-hidden': 'true', text: glyph })]);
+    }
+    var toggles = node('span', { 'class': 'style-flags' }, [
+      toggle('bold', 'B', start.bold), toggle('italic', 'I', start.italic), toggle('caps', 'AA', start.caps)
+    ]);
+    function readLook() {
+      if (!own.checked) return null;
+      return { scale: Math.min(Math.max(+look.scale.value || 1, 0.2), 5),
+        color: look.colorOn.checked ? look.color.value : '', font: look.font.value,
+        bold: look.bold.checked, italic: look.italic.checked, caps: look.caps.checked,
+        spacing: Math.min(Math.max(+look.spacing.value || 0, 0), 1),
+        opacity: Math.min(Math.max(+look.opacity.value || 1, 0.1), 1) };
+    }
+    function captioned(caption, field) {
+      return node('label', { 'class': 'map-look-field' }, [node('span', { 'class': 'muted', text: caption }), field]);
+    }
+    var lookBox = node('div', { 'class': 'map-card-look' }, [
+      captioned(words.look.scale, look.scale), captioned(words.look.spacing, look.spacing),
+      captioned(words.look.opacity, look.opacity),
+      look.font, toggles,
+      node('span', { 'class': 'style-colour' }, [look.colorOn, look.color])
+    ]);
+    lookBox.hidden = !own.checked;
+    function redraw() {
+      label.look = readLook();
+      label.size = sizeOf(label);
+      marker.setIcon(labelIcon(label));
+      scaleLabels();
+    }
+    own.addEventListener('change', function () {
+      if (own.checked && !label.look) {
+        // Starts from the style it is written in now.
+        var from = styleLook(style.value);
+        look.scale.value = String(from.scale); look.spacing.value = String(from.spacing);
+        look.font.value = from.font; look.bold.checked = from.bold; look.italic.checked = from.italic;
+        look.caps.checked = from.caps; look.colorOn.checked = !!from.color;
+        look.opacity.value = String(from.opacity);
+        if (from.color) look.color.value = from.color;
+      }
+      lookBox.hidden = !own.checked;
+      redraw();
+    });
+    lookBox.addEventListener('input', redraw);
+    lookBox.addEventListener('change', redraw);
+    // Another style shows at once: its look and its height.
+    style.addEventListener('change', function () {
+      label.style = style.value;
+      redraw();
     });
     var layerInput = layers.length > 1 ? layerSelect(label.layer) : null;
     var save = node('button', { type: 'submit', 'class': 'btn btn-sm btn-primary', text: words.save });
     var remove = node('button', { type: 'button', 'class': 'btn btn-sm btn-ghost btn-danger',
       text: words.remove_label });
     var form = node('form', { 'class': 'map-card-form' }, [
-      text, style, node('span', { 'class': 'map-card-row' }, [size, angle]), layerInput,
+      text, style,
+      node('label', { 'class': 'check-inline map-card-own' }, [own, node('span', { text: words.own_look })]),
+      lookBox,
+      node('span', { 'class': 'map-card-row' }, [angle, angle.snapList]),
+      node('label', { 'class': 'map-card-row map-card-curve' }, [
+        node('span', { 'class': 'muted', text: words.curve }), curve, curve.snapList
+      ]), layerInput,
       node('span', { 'class': 'map-card-actions' }, [save, remove])
     ]);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var fields = { text: text.value, style: style.value, size: size.value, angle: angle.value };
+      var fields = { text: text.value, style: style.value, angle: angle.value, curve: curve.value,
+        own: own.checked ? '1' : '0' };
+      var chosen = readLook();
+      if (chosen) {
+        fields.look_scale = String(chosen.scale); fields.look_spacing = String(chosen.spacing);
+        fields.look_font = chosen.font; fields.look_color = chosen.color;
+        fields.look_opacity = String(chosen.opacity);
+        ['bold', 'italic', 'caps'].forEach(function (k) { if (chosen[k]) fields['look_' + k] = '1'; });
+      }
       if (layerInput) fields.layer = layerInput.value;
       post(url, fields).then(function (r) {
         if (!r.ok) return;
         marker.closePopup();
         holder(label.layer).removeLayer(marker);
-        label.text = text.value.trim(); label.style = style.value;
-        label.size = +size.value; label.angle = +angle.value;
+        label.text = text.value.trim(); label.style = style.value; label.look = chosen;
+        label.size = sizeOf(label); label.angle = +angle.value; label.curve = +curve.value;
         if (layerInput) label.layer = layerInput.value;
         addLabel(label);
         scaleLabels();
@@ -566,9 +821,10 @@
         }
       }
     }
-    var style = getComputedStyle(el);
-    ctx.strokeStyle = style.getPropertyValue('--map-grid').trim() || 'rgba(20, 20, 20, 0.45)';
-    ctx.lineWidth = 1;
+    // The world's map style may give the line its colour, opacity and width (§7b).
+    ctx.strokeStyle = grid.color || 'rgb(20, 20, 20)';
+    ctx.globalAlpha = grid.opacity || 0.45;
+    ctx.lineWidth = grid.width || 1;
     ctx.stroke();
     ctx.restore();
   }
@@ -970,6 +1226,7 @@
     if (chosen) {
       // Opened from its page: it is chosen, the list shows it alone, one press pins it.
       chosen.checked = true;
+      showKind(chosen.closest('[data-pin-kind]').dataset.pinKind);
       if (filter) {
         filter.value = el.dataset.pinForName || '';
         filter.dispatchEvent(new Event('input'));
@@ -977,7 +1234,32 @@
       var submit = form.querySelector('button[type="submit"]');
       if (submit) submit.focus();
       pinFor = '';
-    } else if (filter) filter.focus();
+    } else {
+      // A new place is what a pin most often is: its name has the focus.
+      var name = form.querySelector('input[name="place_name"]');
+      if (name) name.focus(); else if (filter) filter.focus();
+    }
+  }
+  // The pills narrow the list to a kind ('' all), the filter's words within it.
+  function narrowPins() {
+    if (!pinDialog) return;
+    var list = pinDialog.querySelector('.map-pin-list[data-pin-kind-shown]');
+    var kind = list ? list.dataset.pinKindShown : '';
+    var box = pinDialog.querySelector('[data-pin-filter]');
+    var q = box ? box.value.trim().toLowerCase() : '';
+    pinDialog.querySelectorAll('[data-pin-text]').forEach(function (row) {
+      row.hidden = (!!kind && row.dataset.pinKind !== kind) || (!!q && row.dataset.pinText.indexOf(q) < 0);
+    });
+  }
+  function showKind(kind) {
+    if (!pinDialog) return;
+    var list = pinDialog.querySelector('.map-pin-list[data-pin-kind-shown]');
+    if (!list) return;
+    list.dataset.pinKindShown = kind;
+    pinDialog.querySelectorAll('[data-pin-kind-pill]').forEach(function (pill) {
+      pill.setAttribute('aria-pressed', String(pill.dataset.pinKindPill === kind));
+    });
+    narrowPins();
   }
   // Opened to pin something (?pin_for=): the pin tool is on at once.
   var pinFor = el.dataset.pinFor || '';
@@ -988,14 +1270,11 @@
   }
   if (pinDialog) {
     var filter = pinDialog.querySelector('[data-pin-filter]');
-    if (filter) {
-      filter.addEventListener('input', function () {
-        var q = filter.value.trim().toLowerCase();
-        pinDialog.querySelectorAll('[data-pin-text]').forEach(function (row) {
-          row.hidden = !!q && row.dataset.pinText.indexOf(q) < 0;
-        });
-      });
-    }
+    if (filter) filter.addEventListener('input', narrowPins);
+    pinDialog.querySelectorAll('[data-pin-kind-pill]').forEach(function (pill) {
+      pill.addEventListener('click', function () { showKind(pill.dataset.pinKindPill); });
+    });
+    narrowPins();
     // Typing a new place's name chooses "new place".
     var newName = pinDialog.querySelector('input[name="place_name"]');
     if (newName) {
@@ -1004,6 +1283,96 @@
         if (radio && newName.value.trim()) radio.checked = true;
       });
     }
+  }
+
+  // Find on the map: pins, names, roads and the maps lying on it, by name; the one
+  // chosen is centred, a pin's card opened (documentation/MAPS.md §6).
+  (function () {
+  var finder = document.querySelector('[data-map-find]');
+  if (finder) {
+    var findInput = finder.querySelector('input');
+    var findList = finder.querySelector('ul');
+    var found = [];
+    var middle = function (pts) {
+      var p = pts[Math.floor(pts.length / 2)] || [0, 0];
+      return p;
+    };
+    var everything = function () {
+      var out = [];
+      pins.forEach(function (pin) {
+        out.push({ text: shownName(pin) || pin.excerpt || '', kind: (words.kinds || {})[pin.kind] || pin.kind,
+          x: pin.x, y: pin.y, marker: markers[pin.id] });
+      });
+      labels.forEach(function (label) {
+        out.push({ text: label.text, kind: words.find_label, x: label.x, y: label.y });
+      });
+      routes.forEach(function (route) {
+        if (!route.name || !route.points.length) return;
+        var p = middle(route.points);
+        out.push({ text: route.name, kind: words.find_route, x: p[0], y: p[1] });
+      });
+      frames.forEach(function (frame) {
+        out.push({ text: frame.name, kind: words.find_frame,
+          x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 });
+      });
+      return out.filter(function (item) { return item.text; });
+    };
+    var go = function (item) {
+      findList.hidden = true;
+      findInput.value = item.text;
+      map.setView(toLatLng(item.x, item.y), Math.max(map.getZoom(), Z - 2));
+      if (item.marker && map.hasLayer(item.marker)) item.marker.openPopup();
+    };
+    var list = function () {
+      var q = findInput.value.trim().toLowerCase();
+      findList.innerHTML = '';
+      if (!q) { findList.hidden = true; found = []; return; }
+      found = everything().filter(function (item) {
+        return item.text.toLowerCase().indexOf(q) >= 0;
+      }).slice(0, 12);
+      if (!found.length) {
+        findList.appendChild(node('li', { 'class': 'map-find-none muted', text: words.find_none }));
+      }
+      found.forEach(function (item, i) {
+        var li = node('li', { role: 'option', 'class': 'map-find-hit', tabindex: '-1' }, [
+          node('span', { text: item.text }),
+          node('span', { 'class': 'muted', text: item.kind })
+        ]);
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); go(found[i]); });
+        findList.appendChild(li);
+      });
+      findList.hidden = false;
+    };
+    findInput.addEventListener('input', list);
+    findInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && found.length) { e.preventDefault(); go(found[0]); }
+      if (e.key === 'Escape') { findList.hidden = true; }
+    });
+    findInput.addEventListener('blur', function () { findList.hidden = true; });
+    findInput.addEventListener('focus', function () { if (findInput.value.trim()) list(); });
+  }
+  })();
+
+  // The party tool: a tap, then the dialog with the spot filled in (MAPS.md §8c).
+  var partyButton = document.querySelector('[data-map-tool="party"]');
+  var partyDialog = document.getElementById('tool-party');
+  if (partyButton) {
+    partyButton.addEventListener('click', function () {
+      if (mode === 'party') { setMode(''); say(''); return; }
+      clearDrawing();
+      setMode('party');
+      say(words.party_place || '');
+    });
+  }
+  function placeParty(latlng) {
+    var form = partyDialog && partyDialog.querySelector('.map-party-form');
+    if (!form) return;
+    var at = toPixels(latlng);
+    form.elements.x.value = at[0].toFixed(1);
+    form.elements.y.value = at[1].toFixed(1);
+    if (partyDialog.showModal) partyDialog.showModal(); else partyDialog.setAttribute('open', '');
+    var submit = form.querySelector('button[type="submit"]');
+    if (submit) submit.focus();
   }
 
   // The name tool: a tap, then the dialog, a size filled in that reads well now.
@@ -1024,9 +1393,6 @@
     form.elements.x.value = at[0].toFixed(1);
     form.elements.y.value = at[1].toFixed(1);
     form.elements.layer.value = currentLayer();
-    var k = Math.pow(2, map.getZoom() - Z);
-    var scale = STYLE_SCALE[form.elements.style.value] || 1;
-    form.elements.size.value = String(Math.max(1, Math.round(16 * scale / k)));
     if (labelDialog.showModal) labelDialog.showModal(); else labelDialog.setAttribute('open', '');
     form.elements.text.focus();
   }
@@ -1084,6 +1450,10 @@
       setMode('');
       say('');
       placeLabel(latlng);
+    } else if (mode === 'party') {
+      setMode('');
+      say('');
+      placeParty(latlng);
     } else if (mode === 'route') {
       routePoint(latlng);
     } else if (mode === 'grid') {
@@ -1146,8 +1516,50 @@
     else if (mode === 'route') routeEnd(true);
   });
 
+  // A card moves by its heading, dragged anywhere over the map; it comes back to its
+  // place the next time it opens. Only its position changes, never its fields.
+  var GRIP = '.leaflet-popup .map-card > .eyebrow, .leaflet-popup .map-card > .map-card-title';
+  var held = null;
+  el.addEventListener('pointerdown', function (ev) {
+    var grip = ev.target.closest && ev.target.closest(GRIP);
+    var popup = map._popup;
+    if (!grip || ev.button || !popup || !map.hasLayer(popup)) return;
+    var offset = L.point(popup.options.offset || [0, 7]);
+    if (!popup.homeOffset) popup.homeOffset = offset;
+    held = { popup: popup, grip: grip, x: ev.clientX, y: ev.clientY, offset: offset };
+    popup.options.autoPan = false;
+    grip.setPointerCapture(ev.pointerId);
+    ev.preventDefault();
+    ev.stopPropagation();
+  });
+  el.addEventListener('pointermove', function (ev) {
+    if (!held) return;
+    held.popup.options.offset = held.offset.add([ev.clientX - held.x, ev.clientY - held.y]);
+    held.popup._updatePosition();
+    held.popup.getElement().classList.add('is-moved');
+  });
+  function letGo() { held = null; }
+  el.addEventListener('pointerup', letGo);
+  el.addEventListener('pointercancel', letGo);
+  map.on('popupclose', function (e) {
+    var popup = e.popup;
+    if (popup.homeOffset) {
+      popup.options.offset = popup.homeOffset;
+      popup.options.autoPan = true;
+      popup.homeOffset = null;
+      var box = popup.getElement();
+      if (box) box.classList.remove('is-moved');
+    }
+  });
+
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape' || !mode) return;
+    if (e.key !== 'Escape') return;
+    // Esc closes an open card first (a modal dialog closes itself).
+    if (!document.querySelector('dialog[open]') && map.hasLayer && map._popup && map.hasLayer(map._popup)) {
+      map.closePopup();
+      return;
+    }
+    if (!mode) return;
     if (mode === 'ruler') endRuler();
     else if (mode === 'route') routeEnd(false);
     else { setMode(''); clearDrawing(); say(''); }

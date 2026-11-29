@@ -49,12 +49,25 @@ stehen auf seiner Seite.
   der die Karte öffnet.
 - **Bild** zeichnet den sichtbaren Ausschnitt oder die ganze Karte mit den angehakten
   Ebenen: zum Herunterladen, oder als Handout ins Journal der Charaktere.
+- **Kartenstil** legt fest, wie alle Karten dieser Welt gezeichnet werden: eigene
+  Namensstile (Farbe, Schrift, Großbuchstaben, Sperrung) neben den vier eingebauten, die
+  Farbe des Hexrasters, die Namen der Nadeln und Symbol und Farbe jeder Art von Nadel.
+  Fährt die Maus über eine Nadel, zeigt sie ihr Bild und ihre Notizen.
+- **Namen auf der Karte**: Tippe einen an, um Worte, Stil, Drehung und *Krümmung* zu
+  ändern; seine Größe kommt von der Höhe seines Stils (*Kartenstil*); der Krümmungsregler biegt den Namen beim Ziehen entlang eines Bogens, für einen
+  Fluss oder ein Gebirge. *Eigenes Aussehen für diesen Namen* gibt ihm eigene Höhe, Farbe,
+  Schrift, Sperrung und Deckkraft, damit er in ein enges Tal passt. Eine Karte zieht man an ihrer
+  Überschrift beiseite; Esc schließt sie.
 - **Hexfelder** (sobald die Karte einen Maßstab hat) legt Hexfelder der eingegebenen Größe
   über die Karte; *An einem Hexfeld ausrichten* passt sie an ein Raster an, das auf dem
   Bild gedruckt ist. Das Lineal zählt die Hexfelder.
 - **Spur der Gruppe**: Jede Reise auf einem Weg hinterlässt eine gepunktete Linie, wo die
   Gruppe ging, mit wann und wie weit. In ihrem ⋯ bei den Ebenen zeigst du sie den Spielern
-  oder löschst sie.
+  oder löschst sie. **Gruppe** in der Werkzeugleiste setzt die Gruppe irgendwohin, abseits
+  der Wege (ein Tipper), und kann den Weg von dort, wo sie war, in die Spur zeichnen. Die
+  Sitzungsnotiz nennt die Reisen.
+- **Auf der Karte suchen** durchsucht die Nadeln, Namen und Wege der Karte und zentriert
+  auf das Gewählte.
 
 ## 2. Uhr und Kalender
 

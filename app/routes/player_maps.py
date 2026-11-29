@@ -53,6 +53,7 @@ from app.ui.map_pages import (
     player_maps_page,
     tiling_panel,
 )
+from app.ui.map_styles import kind_icon, look_json
 from app.ui.tokens import token
 
 router = APIRouter(tags=["maps"])
@@ -80,6 +81,7 @@ def player_context(
     pins as their kind's disc and name (a note with its text), the maps lying on it and
     those it lies in that are shown to them too, the party, the grid."""
     service = registry.world_maps
+    style = registry.map_styles.of(found.scope.world_id)
     seen = service.player_layers(found)
     shown = service.shown(user_id, found)
     layers = [
@@ -114,14 +116,26 @@ def player_context(
                 label=pin.label,
                 url=None,
                 map_url=player_map_url(pin.target) if pin.kind == "map" else None,
-                token=str(token(Token(pin.kind), "sm")),
+                token=str(token(Token(pin.kind), "sm", icon_name=kind_icon(style, pin.kind))),
+                picture=str(token(Token(pin.kind), "xl", icon_name=kind_icon(style, pin.kind))),
                 excerpt=_excerpt(pin.note) if pin.kind == "note" else "",
                 gone=False,
                 note=pin.note if pin.kind == "note" else "",
             )
         )
     labels = [
-        LabelView(x.id, x.layer, x.x, x.y, x.text, x.style, x.size, x.angle)
+        LabelView(
+            x.id,
+            x.layer,
+            x.x,
+            x.y,
+            x.text,
+            x.style,
+            service.size_of(found, x),
+            x.angle,
+            x.curve,
+            look_json(x.look),
+        )
         for x in found.labels
         if x.layer in seen
     ]
@@ -188,6 +202,7 @@ async def player_map(
             view=registry.world_maps.view(identity.user.id, found.id),
             around=player_context(page, registry, found, identity.user.id),
             player=True,
+            style=registry.map_styles.of(found.scope.world_id),
         )
     )
 

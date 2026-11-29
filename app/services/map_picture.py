@@ -17,7 +17,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from app.models.gamestate import MapLabel, MapRoute
+from app.models.gamestate import MapLabel, MapRoute, MapStyle, NameLook
 from app.services.map_tiles import _allow
 
 # The longest side of the picture made.
@@ -53,6 +53,10 @@ ROUTE_COLOURS = {
 }
 LABEL_COLOURS = {"water": (30, 80, 150)}
 INK = (30, 26, 22)
+# How far a curve of 100 bends a name, and the letter spacing a bent name gains at full
+# curve, in letter heights: as the viewer draws it (static/js/map.js curvedText).
+CURVE_MAX = math.pi * 0.6
+CURVE_SPACING = 0.12
 PAPER = (255, 253, 248)
 
 
@@ -108,9 +112,11 @@ def render(
     routes: Sequence[MapRoute] = (),
     hexes: Hexes | None = None,
     max_side: int = MAX_SIDE,
+    style: MapStyle | None = None,
 ) -> bytes:
     """The part ``area`` of the original, at most ``max_side`` on its long side, with the
-    roads, the hex grid, the names and the pins drawn on, as a PNG's bytes."""
+    roads, the hex grid, the names and the pins drawn on, as a PNG's bytes; in the
+    world's map ``style`` where it sets a colour, capitals, spacing or the pins' size."""
     _allow(max_pixels)
     left, top, right, bottom = area
     with Image.open(source) as opened:
@@ -125,16 +131,23 @@ def render(
     def at(x: float, y: float) -> tuple[float, float]:
         return (x - left) * k, (y - top) * k
 
-    draw = ImageDraw.Draw(picture)
     unit = max(1.0, max(picture.size) / UNIT_SIDE)
     if hexes is not None and hexes.across * k >= 10:
-        _grid(draw, hexes, area, k, round(unit))
+        # On a layer of its own, so the style's opacity shows the map through it.
+        lines = Image.new("RGBA", picture.size, (0, 0, 0, 0))
+        colour = _rgb(style.grid_color) if style and style.grid_color else (20, 20, 20)
+        alpha = round(255 * (style.grid_opacity if style else 0.45))
+        width = round(unit * (style.grid_width if style else 1))
+        _grid(ImageDraw.Draw(lines), hexes, area, k, max(1, width), (*colour, alpha))
+        picture = Image.alpha_composite(picture.convert("RGBA"), lines).convert("RGB")
+    draw = ImageDraw.Draw(picture)
     for route in routes:
         _route(draw, route, at, unit)
+    looks = {n.key: n for n in style.names} if style else {}
     for label in labels:
-        _label(picture, label, at, k)
+        _label(picture, label, at, k, label.look or looks.get(label.style))
     for mark in marks:
-        _mark(draw, mark, at, picture.size, unit)
+        _mark(draw, mark, at, picture.size, unit, style)
     out = io.BytesIO()
     picture.save(out, "PNG", optimize=True)
     return out.getvalue()
@@ -159,15 +172,40 @@ def _route(draw: ImageDraw.ImageDraw, route: MapRoute, at: Placer, unit: float) 
         draw.line(part, fill=colour, width=width, joint="curve")
 
 
-def _label(picture: Image.Image, label: MapLabel, at: Placer, k: float) -> None:
+def _rgb(value: str) -> tuple[int, int, int]:
+    return int(value[1:3], 16), int(value[3:5], 16), int(value[5:7], 16)
+
+
+def _label(
+    picture: Image.Image, label: MapLabel, at: Placer, k: float, look: NameLook | None = None
+) -> None:
     size = round(label.size * k)
     if size < 6:
         return
     text = label.text
-    if label.style == "region":
-        text = " ".join(text.upper())
+    caps = look.caps if look is not None else label.style == "region"
+    spaced = look.spacing >= 0.15 if look is not None else label.style == "region"
+    if caps:
+        text = text.upper()
+    if spaced:
+        text = " ".join(text)
+    colour = (
+        _rgb(look.color) if look is not None and look.color else LABEL_COLOURS.get(label.style, INK)
+    )
     font = _font(size)
     stroke = max(1, size // 8)
+    if abs(label.curve) >= 1:
+        _curved(
+            picture,
+            label,
+            text,
+            font,
+            stroke,
+            at(label.x, label.y),
+            colour,
+            look.opacity if look is not None else 1,
+        )
+        return
     probe = ImageDraw.Draw(Image.new("L", (1, 1)))
     box = probe.textbbox((0, 0), text, font=font, stroke_width=stroke)
     tw, th = int(box[2] - box[0]) + 2, int(box[3] - box[1]) + 2
@@ -176,10 +214,11 @@ def _label(picture: Image.Image, label: MapLabel, at: Placer, k: float) -> None:
         (-box[0] + 1, -box[1] + 1),
         text,
         font=font,
-        fill=(*LABEL_COLOURS.get(label.style, INK), 255),
+        fill=(*colour, 255),
         stroke_width=stroke,
         stroke_fill=(*PAPER, 220),
     )
+    stamp = _faded(stamp, look.opacity if look is not None else 1)
     if label.angle:
         # The viewer turns clockwise, Pillow the other way round.
         stamp = stamp.rotate(-label.angle, expand=True, resample=Image.Resampling.BICUBIC)
@@ -187,8 +226,84 @@ def _label(picture: Image.Image, label: MapLabel, at: Placer, k: float) -> None:
     picture.paste(stamp, (round(x - stamp.width / 2), round(y - stamp.height / 2)), stamp)
 
 
+def _stamp(
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    stroke: int,
+    fill: tuple[int, int, int, int],
+) -> Image.Image:
+    """``text`` drawn alone on a transparent picture just large enough, centred."""
+    probe = ImageDraw.Draw(Image.new("L", (1, 1)))
+    box = probe.textbbox((0, 0), text, font=font, stroke_width=stroke)
+    tw, th = int(box[2] - box[0]) + 2, int(box[3] - box[1]) + 2
+    stamp = Image.new("RGBA", (max(tw, 1), max(th, 1)), (0, 0, 0, 0))
+    ImageDraw.Draw(stamp).text(
+        (-box[0] + 1, -box[1] + 1),
+        text,
+        font=font,
+        fill=fill,
+        stroke_width=stroke,
+        stroke_fill=(*PAPER, 220),
+    )
+    return stamp
+
+
+def _faded(stamp: Image.Image, opacity: float) -> Image.Image:
+    """``stamp`` as see-through as ``opacity`` says (1: as it is)."""
+    if opacity >= 1:
+        return stamp
+    stamp.putalpha(stamp.getchannel("A").point(lambda a: round(a * opacity)))
+    return stamp
+
+
+def _curved(
+    picture: Image.Image,
+    label: MapLabel,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    stroke: int,
+    centre: tuple[float, float],
+    colour: tuple[int, int, int] = INK,
+    opacity: float = 1,
+) -> None:
+    """A curved name, letter by letter along a circle's arc, as the viewer bends it
+    (static/js/map.js curvedText): its middle at the label's spot, the whole spanning
+    ``curve`` percent of ``CURVE_MAX``, its letters spaced a little wider the more it
+    bends, then turned by its angle."""
+    amount = abs(label.curve) / 100
+    gap = font.size * (0.03 + CURVE_SPACING * amount) if hasattr(font, "size") else 0.0
+    widths = [float(font.getlength(ch)) + gap for ch in text]
+    total = sum(widths) or 1.0
+    bend = amount * CURVE_MAX
+    radius = total / bend
+    up = label.curve > 0
+    turn = math.radians(label.angle)
+    fill = (*colour, 255)
+    walked = -total / 2
+    for ch, width in zip(text, widths, strict=True):
+        alpha = (walked + width / 2) / radius
+        walked += width
+        if not ch.strip():
+            continue
+        # On the arc, relative to the name's middle: up arches over, down sags under.
+        dx = radius * math.sin(alpha)
+        dy = radius * (1 - math.cos(alpha)) * (1 if up else -1)
+        tilt = alpha if up else -alpha
+        x = centre[0] + dx * math.cos(turn) - dy * math.sin(turn)
+        y = centre[1] + dx * math.sin(turn) + dy * math.cos(turn)
+        stamp = _faded(_stamp(ch, font, stroke, fill), opacity).rotate(
+            -math.degrees(tilt + turn), expand=True, resample=Image.Resampling.BICUBIC
+        )
+        picture.paste(stamp, (round(x - stamp.width / 2), round(y - stamp.height / 2)), stamp)
+
+
 def _mark(
-    draw: ImageDraw.ImageDraw, mark: Mark, at: Placer, size: tuple[int, int], unit: float
+    draw: ImageDraw.ImageDraw,
+    mark: Mark,
+    at: Placer,
+    size: tuple[int, int],
+    unit: float,
+    style: MapStyle | None = None,
 ) -> None:
     x, y = at(mark.x, mark.y)
     r = PIN_RADIUS * unit
@@ -197,16 +312,19 @@ def _mark(
     edge = round(3 * unit)
     draw.ellipse(
         (x - r, y - r, x + r, y + r),
-        fill=PIN_COLOURS.get(mark.kind, INK),
+        fill=_rgb(look.color)
+        if style and (look := style.kinds.get(mark.kind)) and look.color
+        else PIN_COLOURS.get(mark.kind, INK),
         outline=PAPER,
         width=edge,
     )
     if mark.text:
+        text_size = PIN_TEXT * (style.pin_text_size / 12 if style else 1)
         draw.text(
             (x + r + 4 * unit, y),
             mark.text,
-            font=_font(round(PIN_TEXT * unit)),
-            fill=INK,
+            font=_font(round(text_size * unit)),
+            fill=_rgb(style.pin_text_color) if style and style.pin_text_color else INK,
             anchor="lm",
             stroke_width=edge,
             stroke_fill=PAPER,
@@ -219,6 +337,7 @@ def _grid(
     area: tuple[int, int, int, int],
     k: float,
     width: int = 1,
+    colour: tuple[int, ...] = (20, 20, 20),
 ) -> None:
     """The hexes over ``area``, as the viewer draws them (static/js/map.js drawGrid)."""
     left, top, right, bottom = area
@@ -244,4 +363,4 @@ def _grid(
                 )
                 for i in range(7)
             ]
-            draw.line(corners, fill=(20, 20, 20), width=width)
+            draw.line(corners, fill=colour, width=width)

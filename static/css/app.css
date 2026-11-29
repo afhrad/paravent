@@ -3561,7 +3561,10 @@ dialog.ctx-dialog .panel{ margin:0; }
 .map-toolbar{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
 .map-toolbar [aria-pressed="true"]{ background:var(--accent-weak); border-color:var(--accent); color:var(--accent-text); }
 .map-readout{ font-size:13px; min-height:1.4em; }
-.map-stage{ height:calc(100dvh - 230px); min-height:360px; border:1px solid var(--border); border-radius:var(--r); background:var(--bg-sunken); overflow:hidden; }
+.map-stage{ height:calc(100dvh - 230px); min-height:360px; border:1px solid var(--border); border-radius:var(--r); background:var(--bg-sunken); overflow:hidden;
+  /* Leaflet's panes and controls (z-index 400–1000) stay inside the map, beneath the
+     page's menus and dialogs. */
+  isolation:isolate; }
 .map-stage.leaflet-container{ background:var(--bg-sunken); font-family:var(--font-ui); }
 .map-stage.map-drawing, .map-stage.map-drawing .leaflet-interactive{ cursor:crosshair; }
 .map-stage .leaflet-control-zoom a{ background:var(--surface); color:var(--text); border-color:var(--border); }
@@ -3610,6 +3613,7 @@ dialog.ctx-dialog .panel{ margin:0; }
 .map-pin-new{ border:1px solid var(--border); border-radius:var(--r-sm); }
 .map-pin-new input[type=text]{ flex:1; min-width:0; }
 .map-pin-filter{ width:100%; }
+.map-pin-kinds{ display:flex; flex-wrap:wrap; gap:6px; }
 .map-pin-form:not(:has(input[name=choice][value=note]:checked)) .map-pin-note{ display:none; }
 /* Layers and names on a map */
 .map-body{ display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; align-items:start; }
@@ -3642,11 +3646,27 @@ dialog.ctx-dialog .panel{ margin:0; }
   text-shadow:0 0 3px var(--surface), 0 0 6px var(--surface);
 }
 .map-label.is-tiny{ display:none; }
+/* A curved name: SVG text on an arc, 100 units to the em, so it scales as a straight one. */
+.map-label-curve{ display:block; height:1em; overflow:visible; }
+/* The same soft glow as a straight name's (a shadow's blur is in screen pixels, whatever
+   the SVG's units); no stroke, which grew with the name into a hard band around it. */
+.map-label-curve text{ fill:currentColor; font:inherit; font-size:100px; letter-spacing:inherit;
+  text-shadow:0 0 3px var(--surface), 0 0 6px var(--surface); }
+.map-card-curve{ align-items:center; gap:8px; }
+.map-card-curve input{ flex:1; }
 .map-label-settlement{ font-weight:700; }
 .map-label-region{ font-weight:600; text-transform:uppercase; letter-spacing:.3em; color:var(--text-2); }
 .map-label-water{ font-style:italic; color:var(--accent-text); }
 .map-label-feature{ font-style:italic; color:var(--text-2); }
 .map-card-row{ display:flex; gap:6px; align-items:center; }
+.map-card-own{ font-size:13px; }
+.map-card-look{ display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; padding:8px; border:1px solid var(--border); border-radius:var(--r); }
+.map-card-look[hidden]{ display:none; }
+.map-look-field{ display:inline-flex; align-items:center; gap:4px; font-size:12px; }
+.map-look-field input[type=number]{ width:4.2rem; }
+.map-look-field input[type=range]{ width:7rem; }
+.leaflet-popup .map-card > .eyebrow, .leaflet-popup .map-card > .map-card-title{ cursor:move; user-select:none; touch-action:none; }
+.leaflet-popup.is-moved .leaflet-popup-tip-container{ display:none; }
 .map-card-row input[type=number]{ width:6em; }
 .map-label-numbers{ display:flex; gap:12px; }
 .map-label-numbers input{ max-width:8em; }
@@ -3685,3 +3705,52 @@ dialog.ctx-dialog .panel{ margin:0; }
 .tr-budget{ margin:0 0 var(--sp-2, 8px); }
 .tr-budget.is-near{ color:var(--warn-text, #8a5a00); }
 .tr-budget.is-spent{ color:var(--danger-text, #a12a2a); font-weight:600; }
+
+/* Find on the map (documentation/MAPS.md §6): a field in the toolbar, matches beneath. */
+.map-find{ position:relative; }
+.map-find-input{ width:13rem; max-width:100%; }
+.map-find-results{ position:absolute; z-index:900; top:calc(100% + 4px); left:0; min-width:100%; width:max-content; max-width:22rem; margin:0; padding:4px 0; list-style:none; background:var(--surface, #fff); border:1px solid var(--border, #ddd); border-radius:8px; box-shadow:0 6px 20px rgba(0,0,0,.12); }
+.map-find-hit{ display:flex; justify-content:space-between; gap:12px; padding:6px 12px; cursor:pointer; }
+.map-find-hit:hover, .map-find-hit:focus{ background:var(--accent-soft, #eef1fd); }
+.map-find-none{ padding:6px 12px; }
+
+/* A pin's hover card (documentation/MAPS.md §6): its picture beside its name and notes. */
+.leaflet-tooltip.map-pin-tip{ padding:0; border:1px solid var(--border); border-radius:var(--r); background:var(--surface); color:var(--text); box-shadow:var(--shadow-md); white-space:normal; }
+.map-pin-hover{ display:flex; gap:12px; align-items:center; padding:10px 12px; max-width:320px; }
+.map-pin-hover-text{ display:flex; flex-direction:column; gap:2px; width:200px; }
+.map-pin-hover-text b{ font:600 15px/1.3 var(--font-ui); }
+.map-pin-hover-excerpt{ font-size:13px; color:var(--text-2); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+/* The map style dialog. */
+.map-style-form .style-set{ border:1px solid var(--border); border-radius:var(--r); padding:10px 12px; margin:0; min-width:0; }
+.map-style-form legend, .map-style-form summary{ font:600 13px var(--font-ui); padding:0 4px; }
+.style-table-wrap{ overflow-x:auto; }
+.style-table{ border-collapse:collapse; width:100%; font-size:13px; }
+.style-table th, .style-table td{ padding:4px 6px; text-align:left; vertical-align:middle; white-space:nowrap; }
+.style-table input[type=text]{ width:8.5rem; }
+.style-table input[type=number]{ width:4rem; }
+.style-flags{ display:flex; gap:4px; }
+.style-toggle{ display:inline-grid; place-items:center; min-width:30px; height:28px; padding:0 6px; border:1px solid var(--border); border-radius:6px; font:13px var(--font-ui); cursor:pointer; user-select:none; color:var(--text-muted); }
+.style-toggle:nth-child(1) span{ font-weight:700; }
+.style-toggle:nth-child(2) span{ font-style:italic; font-family:Georgia, serif; }
+.style-toggle:nth-child(3) span{ font-size:11px; letter-spacing:.04em; }
+.style-toggle:has(input:checked){ background:var(--accent); border-color:var(--accent); color:var(--on-accent, #fff); }
+.style-toggle:has(input:focus-visible){ outline:2px solid var(--accent); outline-offset:2px; }
+/* A narrow screen: each name style becomes a wrapped row of its fields. */
+@media (max-width:760px){
+  .style-table thead{ display:none; }
+  .style-table tr.style-row{ display:flex; flex-wrap:wrap; gap:4px 6px; padding:6px 0; border-bottom:1px solid var(--border); }
+  .style-table tr.style-row td, .style-table tr.style-row th{ padding:0; }
+  .style-kinds .style-row th{ flex-basis:100%; }
+  .style-table td input[type=number]{ width:4.5rem; }
+  .style-table td.style-num{ display:inline-flex; align-items:center; gap:4px; }
+  .style-table td.style-num::before{ content:attr(data-label); font-size:12px; color:var(--text-muted); }
+}
+.style-colour{ display:inline-flex; align-items:center; gap:4px; }
+.style-colour input[type=color]{ width:34px; height:26px; padding:0; border:1px solid var(--border); border-radius:6px; background:none; }
+.style-colour:has(input[type=checkbox]:not(:checked)) input[type=color]{ opacity:.35; }
+.style-field{ display:inline-flex; align-items:center; gap:6px; }
+.style-new input[type=text]{ border-style:dashed; }
+dialog#tool-style{ width:min(96vw, 860px); }
+
+/* A name's turn or curve at a straight position: the slider's thumb says so. */
+.map-card-form input[type=range].is-snapped{ accent-color:var(--heal, #2f8f5b); }

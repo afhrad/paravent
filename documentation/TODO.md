@@ -14,18 +14,20 @@ Nothing agreed is waiting; see the proposals below.
 
 Paused 2026-11-22 while the user playtests; their findings come first.
 
-Proposed 2026-11-27, after the trail:
+Proposed 2026-11-27, after the party anywhere:
 
-1. **Move the party anywhere on a map (S–M).** The party's marker and the trail follow
-   only journeys along a drawn road. *Party here* (a tap) would place it off-road, for
-   wilderness or a ship at sea, and a move between two spots would add a straight leg.
-2. **Find on the map (S).** A search field over the map's pins, names and roads that
-   centres on the one chosen, for a large world map.
-3. **The journeys in the session note (S).** *End the session* would list the legs of
-   the trail walked since the session started, with where they went.
-4. **Explored hexes (M).** On a map with a hex grid, mark hexes as explored (by hand, or
-   along the trail) and show the players only those as clear. It touches "not a VTT", so
-   it needs the user's word first.
+1. **A review pass over the day's map work (S–M).** Pins to every kind, *On the map*,
+   the players' toast, the trail, the party, the finder and the budget were all built
+   on one day; a read-through for bugs and leaks to players before playtesting them.
+2. **The trail and the party in the map's picture (S).** *Picture* (download or handout,
+   MAPS.md §9b) draws pins, names, roads and the grid, but not the trail or the party.
+3. **The players' map on a phone (S).** The toolbar has grown (ruler, finder) and the
+   layer panel has more rows; a pass at phone width over `/maps/<id>`.
+4. **Claude and the party (S).** MCP tools to read where the party is and its trail, and
+   to move it, so a drafted adventure can start the party somewhere.
+
+Not chosen 2026-11-27: **explored hexes** (marking hexes of a grid explored, the players
+seeing only those clear). The user said to ignore it.
 
 ## Known compromises
 

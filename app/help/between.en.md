@@ -43,11 +43,22 @@ The **Session** button on the party view opens the session page.
   leads, stay yours. They get a toast that opens the map.
 - **Picture** draws the part in view, or the whole map, with the layers you tick: download
   it, or share it with characters as a handout in their journal.
+- **Map style** sets how all maps of this world are drawn: your own name styles (colour,
+  font, capitals, spacing) beside the four built in, the hex grid's colour, the pins' names,
+  and each kind of pin's icon and colour. Hovering a pin shows its picture and notes.
+- **Names on the map**: tap one to change its words, style, turn and *Curve*; the curve
+  slider bends the name along an arc as you drag it, for a river or a mountain range. Its
+  size comes from its style's height (*Map style*); *Own look for this name* gives it a
+  height, colour, font, spacing and opacity of its own, to fit a narrow valley. Drag a card by its
+  heading to move it out of the way; Esc closes it.
 - **Hex grid** (once the map has a scale) lays hexes of the size you type over the map;
   *Line it up on a hex* matches a grid printed on the picture. The ruler counts hexes.
 - **Party's trail**: each journey along a road leaves a dotted line of where the party
   went, with when and how far. Under its ⋯ in the layers you show it to the players or
-  clear it.
+  clear it. **Party** in the toolbar puts the party anywhere, off the roads (a tap), and
+  can draw the way from where it was onto the trail. The session note lists the journeys.
+- **Find on the map** searches the map's pins, names and roads and centres on the one
+  you choose.
 
 ## 2. The clock and the calendar
 

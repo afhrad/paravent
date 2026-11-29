@@ -13,6 +13,7 @@ import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from types import EllipsisType
 from typing import BinaryIO
 
 from app.models.gamestate import (
@@ -25,6 +26,8 @@ from app.models.gamestate import (
     MapScale,
     MapUnit,
     MapView,
+    NameLook,
+    PartySpot,
     Place,
     RouteStretch,
     Scope,
@@ -53,6 +56,8 @@ LONG_UNITS = frozenset({"mi", "km"})
 LAYER_ROLES: tuple[str, ...] = ("places", "names", "roads", "notes")
 LAYER_NAMES = {"places": "Places", "names": "Names", "roads": "Roads", "notes": "Notes"}
 LABEL_STYLES: tuple[str, ...] = ("settlement", "region", "water", "feature")
+# Their text heights, in percent of a map's longer side, where no world style says.
+DEFAULT_HEIGHTS: dict[str, float] = {"settlement": 1, "region": 1.5, "water": 1.1, "feature": 0.8}
 # What a route may be (documentation/MAPS.md §8); all but a way across country ("") are
 # paths nobody has to find.
 ROUTE_KINDS: tuple[str, ...] = ("road", "trail", "river", "sea", "")
@@ -172,17 +177,21 @@ class MapService:
         max_pixels: int,
         entry_name: Callable[[str], str | None] | None = None,
         log: Callable[[Iterable[ProtocolEntry]], None] | None = None,
+        name_styles: Callable[[str], dict[str, float]] | None = None,
     ) -> None:
         """Bind to the library, the adventures (for scopes), the tile cache, and the
         largest picture taken; ``entry_name`` names an entry of the books from its
         ``category|name|source``, or None when there is none; ``log`` appends to the
-        world's log (documentation/PROTOCOL.md)."""
+        world's log (documentation/PROTOCOL.md); ``name_styles`` the name styles of a
+        world's maps and their text heights (documentation/MAPS.md §7b), the four built
+        in without it."""
         self._store = store
         self._adventures = adventures
         self._tiles = tiles
         self._max_pixels = max_pixels
         self._entry_name = entry_name
         self._log = log
+        self._name_styles = name_styles
 
     @property
     def tiles(self) -> MapTiles:
@@ -282,6 +291,9 @@ class MapService:
             leg.model_copy(update={"points": [[x * rx, y * ry] for x, y in leg.points]})
             for leg in before.trail
         ]
+        party = before.party
+        if party is not None:
+            party = party.model_copy(update={"x": party.x * rx, "y": party.y * ry})
         saved = self._store.maps.update(
             map_id,
             image=stored.path,
@@ -294,6 +306,7 @@ class MapService:
             routes=routes,
             grid=grid,
             trail=trail,
+            party=party,
         )
         if (rx, ry) != (1, 1):
             for child in self.framed_on(map_id):
@@ -804,16 +817,30 @@ class MapService:
         return found_label
 
     @staticmethod
-    def _label_fields(text: str, style: str, size: float, angle: float) -> dict[str, object]:
+    def _label_fields(
+        text: str,
+        style: str,
+        size: float,
+        angle: float,
+        curve: float = 0,
+        styles: Iterable[str] = LABEL_STYLES,
+    ) -> dict[str, object]:
         words = " ".join(text.split())[:80]
         if not words:
             raise MapError("atlas.error.label")
-        if style not in LABEL_STYLES:
+        if style not in set(styles):
             raise MapError("atlas.error.label")
-        if not (math.isfinite(size) and size > 0 and math.isfinite(angle)):
+        finite = all(math.isfinite(v) for v in (size, angle, curve))
+        if not (finite and size > 0):
             raise MapError("atlas.error.label")
         turned = ((angle + 180) % 360) - 180
-        return {"text": words, "style": style, "size": round(size, 1), "angle": round(turned, 1)}
+        return {
+            "text": words,
+            "style": style,
+            "size": round(size, 1),
+            "angle": round(turned, 1),
+            "curve": round(min(max(curve, -100.0), 100.0), 1),
+        }
 
     def add_label(
         self,
@@ -823,16 +850,25 @@ class MapService:
         y: float,
         text: str,
         style: str = "settlement",
-        size: float,
+        size: float | None = None,
         angle: float = 0,
+        curve: float = 0,
         layer: str = "",
     ) -> MapLabel:
-        """Write a name on the map, on ``layer`` (else *Names*)."""
+        """Write a name on the map, on ``layer`` (else *Names*), at its style's height
+        unless ``size`` says otherwise."""
         found = self.with_layers(map_id)
         px, py = self._clamped(found, x, y)
         on = self._open_layer(found, layer, "names")
+        if size is None:
+            size = self.label_size(found, style)
         fields = self._label_fields(
-            text, style, min(size, float(max(found.width, found.height))), angle
+            text,
+            style,
+            min(size, float(max(found.width, found.height))),
+            angle,
+            curve,
+            self._styles_of(found),
         )
         made = MapLabel.model_validate({"layer": on.id, "x": px, "y": py, **fields})
         self._store.maps.update(map_id, labels=[*found.labels, made])
@@ -845,22 +881,66 @@ class MapService:
         *,
         text: str,
         style: str,
-        size: float,
+        size: float | None = None,
         angle: float,
+        curve: float | None = None,
         layer: str = "",
+        look: NameLook | None | EllipsisType = ...,
     ) -> MapLabel:
-        """Change a name's words, look, size, turn or layer."""
+        """Change a name's words, style, turn, curve (None: as it was), layer or own
+        look (None: its style's; ``...``: as it was); its size follows its look's height
+        unless ``size`` says otherwise."""
         found = self.with_layers(map_id)
         current = self._label(found, label_id)
+        own = current.look if isinstance(look, EllipsisType) else look
+        if size is None:
+            size = (
+                self._height_size(found, own.scale)
+                if own is not None
+                else self.label_size(found, style, current.size)
+            )
         fields = self._label_fields(
-            text, style, min(size, float(max(found.width, found.height))), angle
+            text,
+            style,
+            min(size, float(max(found.width, found.height))),
+            angle,
+            current.curve if curve is None else curve,
+            self._styles_of(found),
         )
         fields["layer"] = self._layer(found, layer).id if layer else current.layer
+        fields["look"] = own
         edited = current.model_copy(update=fields)
         self._store.maps.update(
             map_id, labels=[edited if x.id == label_id else x for x in found.labels]
         )
         return edited
+
+    def _styles_of(self, found: WorldMap) -> dict[str, float]:
+        """The name styles a name on this map may take, its world's, with each one's
+        text height in percent of the map's longer side."""
+        if self._name_styles is None:
+            return dict(DEFAULT_HEIGHTS)
+        return self._name_styles(found.scope.world_id)
+
+    def label_size(self, found: WorldMap, style: str, fallback: float = 0) -> float:
+        """How large a name of ``style`` is written on this map, in its pixels: the
+        style's height of the map's longer side; ``fallback`` for a style its world
+        no longer has."""
+        height = self._styles_of(found).get(style)
+        if height is None:
+            return fallback or max(found.width, found.height) / 100
+        return self._height_size(found, height)
+
+    def size_of(self, found: WorldMap, label: MapLabel) -> float:
+        """How large ``label`` is written on its map: its own look's height, else its
+        style's."""
+        if label.look is not None:
+            return self._height_size(found, label.look.scale)
+        return self.label_size(found, label.style, label.size)
+
+    @staticmethod
+    def _height_size(found: WorldMap, height: float) -> float:
+        return round(max(found.width, found.height) * height / 100, 1)
 
     def move_label(self, map_id: str, label_id: str, x: float, y: float) -> MapLabel:
         """Move a name to another spot."""
@@ -1133,6 +1213,49 @@ class MapService:
             miles=round(abs(end - start), 3),
         )
         return self._store.maps.update(map_id, trail=[*found.trail, leg][-TRAIL_LEGS:])
+
+    def move_party(
+        self, map_id: str, x: float, y: float, *, at: int, trail: bool = True
+    ) -> WorldMap:
+        """Put the party at a spot of the map, off any road, at the world's minute
+        ``at``; with ``trail`` and a spot it was at before, the way between them, a
+        straight line, joins the trail."""
+        found = self.get(map_id)
+        x, y = self._clamped(found, x, y)
+        legs = found.trail
+        before = found.party
+        if trail and before is not None and (before.x, before.y) != (x, y):
+            pixels = math.hypot(x - before.x, y - before.y)
+            per = found.scale.feet_per_px / FEET_PER_MILE if found.scale else 0.0
+            leg = TrailLeg(
+                points=[[before.x, before.y], [x, y]],
+                started=before.at,
+                ended=max(at, before.at),
+                miles=round(pixels * per, 3),
+            )
+            legs = [*legs, leg][-TRAIL_LEGS:]
+        return self._store.maps.update(map_id, party=PartySpot(x=x, y=y, at=at), trail=legs)
+
+    def party_on_route(
+        self, map_id: str, route_id: str, at_miles: float, to: float, *, at: int
+    ) -> WorldMap:
+        """Put the party where a journey along a road stopped: ``at_miles`` along it,
+        headed for ``to``, at the world's minute ``at``."""
+        found = self.get(map_id)
+        route = next((r for r in found.routes if r.id == route_id), None)
+        if route is None:
+            return found
+        x, y = self.position(found, route, at_miles)
+        spot = PartySpot(
+            x=round(x, 1), y=round(y, 1), at=at, route=route.id, route_at=round(at_miles, 3),
+            route_to=to,
+        )  # fmt: skip
+        return self._store.maps.update(map_id, party=spot)
+
+    def clear_party(self, map_id: str) -> WorldMap:
+        """Take the party off the map."""
+        self.get(map_id)
+        return self._store.maps.update(map_id, party=None)
 
     def clear_trail(self, map_id: str) -> WorldMap:
         """Forget where the party went on the map."""

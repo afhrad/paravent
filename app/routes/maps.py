@@ -16,14 +16,16 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from types import EllipsisType
 from typing import Annotated, Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, Response
+from pydantic import ValidationError
 
 from app.dependencies import GamemasterDep, PageDep, RegistryDep
-from app.models.gamestate import Adventure, MapRoute, Scope, WorldMap
+from app.models.gamestate import Adventure, MapRoute, NameLook, Scope, WorldMap
 from app.routes import adventures as adventure_routes
 from app.routes.auth import back_with_undo, html, redirect, safe_next
 from app.routes.gm import travel_abundance, travel_choices, travel_plan
@@ -68,6 +70,7 @@ from app.ui.map_pages import (
     tiling_panel,
     world_maps_url,
 )
+from app.ui.map_styles import PIN_KINDS, kind_icon, look_json
 from app.ui.quest_pages import QUESTS_URL
 from app.ui.session_pages import day_text, note_url
 from app.ui.tags import ref_url
@@ -260,6 +263,7 @@ def _pins(page: Page, registry: StoreRegistry, found: WorldMap) -> list[PinView]
     """The map's pins as the viewer draws them; one whose target is gone, or no longer
     of this world, grey with the name it had."""
     world_id = found.scope.world_id
+    style = registry.map_styles.of(world_id)
     out = []
     for pin in found.pins:
         record, url = _pin_target(registry, pin.kind, pin.target)
@@ -288,7 +292,8 @@ def _pins(page: Page, registry: StoreRegistry, found: WorldMap) -> list[PinView]
                 label=pin.label,
                 url=url if pin.kind != "map" else None,
                 map_url=url if pin.kind == "map" else None,
-                token=str(token(tok, "sm")),
+                token=str(token(tok, "sm", icon_name=kind_icon(style, pin.kind))),
+                picture=str(token(tok, "xl", icon_name=kind_icon(style, pin.kind))),
                 excerpt=_excerpt(pin.note if pin.kind == "note" else notes),
                 gone=gone,
                 note=pin.note,
@@ -386,15 +391,15 @@ def _route_view(
 
 
 def _party(registry: StoreRegistry, found: WorldMap) -> dict[str, Any] | None:
-    """Where the party stopped on a route of this map, if its last journey was one."""
-    journey = registry.clock.of(found.scope.world_id).journey
-    if journey is None or journey.map_id != found.id or journey.route_at is None:
+    """Where the party is on this map: as placed there, by hand or by a journey along
+    one of its roads (then which road, how far along and whither)."""
+    spot = found.party
+    if spot is None:
         return None
-    route = next((r for r in found.routes if r.id == journey.route_id), None)
-    if route is None or found.scale is None:
-        return None
-    x, y = registry.world_maps.position(found, route, journey.route_at)
-    return {"x": x, "y": y, "route": route.id, "at": journey.route_at, "to": journey.route_to}
+    out: dict[str, Any] = {"x": spot.x, "y": spot.y}
+    if spot.route and any(r.id == spot.route for r in found.routes):
+        out |= {"route": spot.route, "at": spot.route_at, "to": spot.route_to}
+    return out
 
 
 def _context(
@@ -431,8 +436,10 @@ def _context(
             y=x.y,
             text=x.text,
             style=x.style,
-            size=x.size,
+            size=service.size_of(found, x),
             angle=x.angle,
+            curve=x.curve,
+            look=look_json(x.look),
         )
         for x in found.labels
     ]
@@ -496,16 +503,21 @@ def grid_view(
     registry: StoreRegistry, found: WorldMap, shown: dict[str, bool]
 ) -> dict[str, Any] | None:
     """The hex grid as the viewer draws it: how far a hex is across in the original's
-    pixels, which way it stands, a hex's centre, and whether this user shows it."""
+    pixels, which way it stands, a hex's centre, whether this user shows it, and its
+    line as the world's map style draws it (an empty colour: the theme's)."""
     across = registry.world_maps.hex_px(found)
     if across is None or found.grid is None:
         return None
+    style = registry.map_styles.of(found.scope.world_id)
     return {
         "across": round(across, 3),
         "orientation": found.grid.orientation,
         "x": found.grid.x,
         "y": found.grid.y,
         "shown": shown.get(GRID, True),
+        "color": style.grid_color,
+        "opacity": style.grid_opacity,
+        "width": style.grid_width,
     }
 
 
@@ -567,6 +579,7 @@ async def show_map(
             else None,
             error=message,
             recipients=registry.handouts.recipients(world.id),
+            style=registry.map_styles.of(world.id),
         )
     )
 
@@ -742,9 +755,14 @@ def _picture(
         registry.settings.map_max_pixels,
         area=area_of(found.width, found.height, box),
         marks=marks,
-        labels=[x for x in found.labels if x.layer in chosen],
+        labels=[
+            x.model_copy(update={"size": registry.world_maps.size_of(found, x)})
+            for x in found.labels
+            if x.layer in chosen
+        ],
         routes=[r for r in found.routes if r.layer in chosen],
         hexes=hexes,
+        style=registry.map_styles.of(found.scope.world_id),
     )
 
 
@@ -1243,7 +1261,7 @@ async def add_label(
             y=py,
             text=text,
             style=style,
-            size=big or max(found.width, found.height) / 100,
+            size=big,
             angle=_number(angle) or 0,
             layer=layer,
         )
@@ -1260,12 +1278,37 @@ async def edit_label(
     label_id: str,
     text: Annotated[str, Form()] = "",
     style: Annotated[str, Form()] = "settlement",
-    size: Annotated[float, Form()] = 1,
+    size: Annotated[float | None, Form()] = None,
     angle: Annotated[float, Form()] = 0,
+    curve: Annotated[float | None, Form()] = None,
     layer: Annotated[str, Form()] = "",
+    own: Annotated[str | None, Form()] = None,
+    look_color: Annotated[str, Form()] = "",
+    look_font: Annotated[str, Form()] = "body",
+    look_bold: Annotated[str, Form()] = "",
+    look_italic: Annotated[str, Form()] = "",
+    look_caps: Annotated[str, Form()] = "",
+    look_spacing: Annotated[float, Form()] = 0,
+    look_scale: Annotated[float, Form()] = 1,
+    look_opacity: Annotated[float, Form()] = 1,
 ) -> Response:
-    """A name's words, look, size, turn or layer, from its card."""
+    """A name's words, style, size, turn, curve, layer or own look, from its card;
+    ``own`` "1" writes it in the look sent, "0" in its style's, absent as it was."""
+    look: NameLook | None | EllipsisType = ...
     try:
+        if own == "1":
+            look = NameLook(
+                color=look_color.lower(),
+                font=look_font,  # held to its choices by the model
+                bold=look_bold == "1",
+                italic=look_italic == "1",
+                caps=look_caps == "1",
+                spacing=look_spacing,
+                scale=look_scale,
+                opacity=look_opacity,
+            )
+        elif own == "0":
+            look = None
         registry.world_maps.edit_label(
             _map(registry, map_id).id,
             label_id,
@@ -1273,9 +1316,11 @@ async def edit_label(
             style=style,
             size=size,
             angle=angle,
+            curve=curve,
             layer=layer,
+            look=look,
         )
-    except MapError as exc:
+    except (MapError, ValidationError) as exc:
         raise HTTPException(status_code=422) from exc
     return Response(status_code=204)
 
@@ -1476,7 +1521,101 @@ async def travel_route(
     registry.world_maps.add_trail(
         found.id, route.id, start, at, started=journey.started, ended=journey.ended
     )
+    registry.world_maps.party_on_route(found.id, route.id, at, end, at=journey.ended)
     return redirect(f"{map_url(found.id)}?travelled=1")
+
+
+@router.post(f"{MAPS_URL}/{{map_id}}/party")
+async def move_party(
+    _gm: GamemasterDep,
+    registry: RegistryDep,
+    map_id: str,
+    x: Annotated[str, Form()] = "",
+    y: Annotated[str, Form()] = "",
+    trail: Annotated[str, Form()] = "",
+) -> Response:
+    """Put the party where the map was tapped, off any road; with ``trail``, the way
+    from where it was joins the party's trail."""
+    found = _map(registry, map_id)
+    px, py = _number(x), _number(y)
+    if px is None or py is None:
+        return redirect(f"{map_url(found.id)}?{urlencode({'error': 'atlas.error.view'})}")
+    minute = registry.clock.of(found.scope.world_id).minute
+    try:
+        registry.world_maps.move_party(found.id, px, py, at=minute, trail=trail == "1")
+    except Translatable as exc:
+        return redirect(f"{map_url(found.id)}?{urlencode({'error': exc.key})}")
+    return redirect(map_url(found.id))
+
+
+@router.post(f"{MAPS_URL}/{{map_id}}/party/clear")
+async def clear_party(_gm: GamemasterDep, registry: RegistryDep, map_id: str) -> Response:
+    """Take the party off the map."""
+    found = _map(registry, map_id)
+    registry.world_maps.clear_party(found.id)
+    return redirect(map_url(found.id))
+
+
+@router.post(f"{MAPS_URL}/{{map_id}}/style")
+async def save_style(
+    request: Request, _gm: GamemasterDep, registry: RegistryDep, map_id: str
+) -> Response:
+    """The world's map style from its dialog (documentation/MAPS.md §7b): saved for
+    every map of the world, or back to the defaults."""
+    found = _map(registry, map_id)
+    world_id = found.scope.world_id
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    if form.get("action") == "reset":
+        registry.map_styles.reset(world_id)
+        return redirect(f"{map_url(found.id)}?saved=1")
+
+    def coloured(name: str) -> str:
+        return form.get(name, "") if form.get(f"{name}_on") else ""
+
+    names = []
+    index = 0
+    while f"names-{index}-name" in form:
+        prefix = f"names-{index}-"
+        names.append(
+            {
+                "key": form.get(prefix + "key", ""),
+                "name": form.get(prefix + "name", ""),
+                "color": coloured(prefix + "color"),
+                "font": form.get(prefix + "font", "body"),
+                "bold": form.get(prefix + "bold"),
+                "italic": form.get(prefix + "italic"),
+                "caps": form.get(prefix + "caps"),
+                "spacing": form.get(prefix + "spacing", "0"),
+                "scale": form.get(prefix + "scale", "1"),
+                "opacity": form.get(prefix + "opacity", "1"),
+                "drop": form.get(prefix + "drop"),
+            }
+        )
+        index += 1
+    kinds = {
+        kind: {"icon": form.get(f"kind-{kind}-icon", ""), "color": coloured(f"kind-{kind}-color")}
+        for kind in PIN_KINDS
+    }
+    try:
+        registry.map_styles.save(
+            world_id,
+            names=names,
+            grid={
+                "color": coloured("grid_color"),
+                "opacity": form.get("grid_opacity", ""),
+                "width": form.get("grid_width", ""),
+            },
+            pin_text={
+                "color": coloured("pin_color"),
+                "size": form.get("pin_size", ""),
+                "bold": form.get("pin_bold"),
+                "italic": form.get("pin_italic"),
+            },
+            kinds=kinds,
+        )
+    except Translatable as exc:
+        return redirect(f"{map_url(found.id)}?{urlencode({'error': exc.key})}")
+    return redirect(f"{map_url(found.id)}?saved=1")
 
 
 @router.post(f"{MAPS_URL}/{{map_id}}/trail/clear")

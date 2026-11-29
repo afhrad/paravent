@@ -584,7 +584,19 @@ class TestLayers:
         edited = service.edit_label(
             coast.id, made.id, text="Dragonspine", style="feature", size=30, angle=15
         )
-        assert (edited.style, edited.size) == ("feature", 30)
+        assert (edited.style, edited.size, edited.curve) == ("feature", 30, 0)
+        # Bent along an arc, held to a half circle either way; kept when not sent.
+        bent = service.edit_label(
+            coast.id, made.id, text="Dragonspine", style="feature", size=30, angle=15, curve=250
+        )
+        assert bent.curve == 100
+        kept = service.edit_label(
+            coast.id, made.id, text="Dragonspine", style="feature", size=30, angle=15
+        )
+        assert kept.curve == 100
+        service.edit_label(
+            coast.id, made.id, text="Dragonspine", style="feature", size=30, angle=15, curve=-40
+        )
         service.move_label(coast.id, made.id, 300, 100)
         service.replace_image(coast.id, "coast.png", io.BytesIO(picture(2000, 1000)))
         stretched = service.get(coast.id).labels[0]
@@ -615,7 +627,7 @@ class TestLayerPages:
         )  # fmt: skip
         assert written.status_code == 303
         (label,) = registry.world_maps.get(coast.id).labels
-        assert (label.layer, label.size) == (names, 10)  # 1000 px / 100
+        assert (label.layer, label.size) == (names, 11)  # water: 1.1 % of 1000 px
         edited = await raw.post(
             f"/gm/maps/{coast.id}/labels/{label.id}",
             data={"text": "Grey Sea", "style": "water", "size": "20", "angle": "0",
@@ -623,6 +635,14 @@ class TestLayerPages:
         )  # fmt: skip
         assert edited.status_code == 204
         assert registry.world_maps.get(coast.id).labels[0].layer == places
+        bent = await raw.post(
+            f"/gm/maps/{coast.id}/labels/{label.id}",
+            data={"text": "Grey Sea", "style": "water", "size": "20", "angle": "0",
+                  "curve": "35"},
+        )  # fmt: skip
+        assert bent.status_code == 204
+        assert registry.world_maps.get(coast.id).labels[0].curve == 35
+        assert '"curve": 35.0' in html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
         added = await raw.post(f"/gm/maps/{coast.id}/layers", data={"name": "Bandits"})
         assert added.headers["location"].endswith("#layers")
         bandits = registry.world_maps.get(coast.id).layers[-1]
@@ -1056,6 +1076,19 @@ class TestMapPicture:
         assert image.size == (1000, 500)
         assert image.getpixel((500, 250)) == (69, 96, 220)  # the place's pin
         assert image.getpixel((700, 400)) == (120, 72, 30)  # the road
+        # A curved name: its letters follow the arc, its ends dropping below its middle.
+        source.write_bytes(picture(1000, 500))
+        arch = render(
+            source,
+            10**8,
+            area=(0, 0, 1000, 500),
+            labels=[MapLabel(x=500, y=200, text="MMMMMMMMMM", size=40, curve=100)],
+        )
+        inked = Image.open(io.BytesIO(arch)).convert("L")
+        ink = [(x, y) for x in range(1000) for y in range(500) if inked.getpixel((x, y)) < 80]
+        middle = [y for x, y in ink if 480 <= x <= 520]
+        ends = [y for x, y in ink if x < 380 or x > 620]
+        assert middle and ends and max(ends) > max(middle) + 40
 
     async def test_downloaded_and_handed_out(self, table: Table) -> None:  # noqa: F811
         from app.models.pc import DraftStatus, PlayerCharacter
@@ -1450,3 +1483,262 @@ class TestTrail:
         await raw.post(f"/gm/maps/{coast.id}/trail/clear")
         assert service.get(coast.id).trail == []
         assert "data-trail" not in (await raw.get(f"/gm/maps/{coast.id}")).text
+
+
+class TestPartyAnywhere:
+    async def test_put_the_party_off_the_road(self, table: Table) -> None:  # noqa: F811
+        raw, facts = table
+        registry = _registry(facts)
+        service = registry.world_maps
+        world_id = facts["world"].id
+        coast = _map(registry, world_id, "Coast")
+        service.set_scale(coast.id, way="width", amount=100, unit="mi")  # 10 px a mile
+        await _login(raw)
+        page = html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
+        assert 'data-map-tool="party"' in page and 'id="tool-party"' in page
+        assert "Take the party off this map" not in page  # not on the map yet
+        # Placed by hand: no trail for the first spot.
+        moved = await raw.post(f"/gm/maps/{coast.id}/party", data={"x": "100", "y": "100"})
+        assert moved.status_code == 303
+        found = service.get(coast.id)
+        assert (found.party.x, found.party.y) == (100, 100) and found.trail == []
+        # Moved on with the way drawn: a straight leg, measured by the scale.
+        await raw.post(f"/gm/maps/{coast.id}/party", data={"x": "400", "y": "500", "trail": "1"})
+        found = service.get(coast.id)
+        (leg,) = found.trail
+        assert leg.points == [[100, 100], [400, 500]] and leg.miles == pytest.approx(50)
+        page = html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
+        assert '"x": 400.0, "y": 500.0' in page and "Take the party off this map" in page
+        # Moved without the way: no new leg; held inside the picture.
+        await raw.post(f"/gm/maps/{coast.id}/party", data={"x": "5000", "y": "-3"})
+        found = service.get(coast.id)
+        assert (found.party.x, found.party.y) == (1000, 0) and len(found.trail) == 1
+
+        # A journey along a road puts the party on it, for the travel dialog.
+        route = service.add_route(
+            coast.id, name="Road", kind="road", points=[[0, 0], [600, 0]], terrains=["Hill"]
+        )
+        went = await raw.post(
+            f"/gm/maps/{coast.id}/travel",
+            data={"route": route.id, "from": "0", "to": "20", "pace": "normal", "checks": "0"},
+        )
+        assert "travelled=1" in went.headers["location"]
+        spot = service.get(coast.id).party
+        assert (spot.x, spot.y, spot.route, spot.route_at) == (200, 0, route.id, 20)
+        page = html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
+        assert f'"route": "{route.id}", "at": 20.0' in page
+
+        await raw.post(f"/gm/maps/{coast.id}/party/clear")
+        assert service.get(coast.id).party is None
+        assert "data-party=" not in (await raw.get(f"/gm/maps/{coast.id}")).text
+
+
+class TestMapStyle:
+    def test_a_worlds_style(self, table: Table) -> None:  # noqa: F811
+        _raw, facts = table
+        registry = _registry(facts)
+        styles = registry.map_styles
+        world_id = facts["world"].id
+        plain = styles.of(world_id)
+        assert [n.key for n in plain.names] == ["settlement", "region", "water", "feature"]
+        saved = styles.save(
+            world_id,
+            names=[
+                {"key": "region", "name": "Kingdom", "color": "#AA2200", "caps": "1"},
+                {"key": "water", "name": "", "drop": "1"},  # built in: kept, its name back
+                {"key": "", "name": "Old Ruin", "font": "serif", "italic": "1",
+                 "spacing": "9", "scale": "0.7", "opacity": "0.02"},
+                {"key": "", "name": "  "},  # the empty row adds nothing
+            ],
+            grid={"color": "#00ff00", "opacity": "0.8", "width": "3"},
+            pin_text={"color": "red", "size": "40", "bold": ""},
+            kinds={"place": {"icon": "castle", "color": "#123456"},
+                   "npc": {"icon": "<script>", "color": "#zzzzzz"}},
+        )  # fmt: skip
+        names = {n.key: n for n in saved.names}
+        assert names["region"].name == "Kingdom" and names["region"].color == "#aa2200"
+        assert names["water"].name == "Water" and "settlement" in names  # all four stay
+        ruin = names["old-ruin"]
+        assert (ruin.font, ruin.italic, ruin.spacing, ruin.scale) == ("serif", True, 1, 0.7)
+        assert ruin.opacity == 0.1 and names["region"].opacity == 1  # held; solid unless set
+        assert (saved.grid_color, saved.grid_opacity, saved.grid_width) == ("#00ff00", 0.8, 3)
+        assert saved.pin_text_color == "" and saved.pin_text_size == 32  # not a colour; held
+        assert saved.kinds["place"].icon == "castle" and "npc" not in saved.kinds
+        # A name may take the world's own style; one the world lacks is refused.
+        coast = _map(registry, world_id, "Coast")
+        made = registry.world_maps.add_label(coast.id, x=5, y=5, text="Ashfall", style="old-ruin")
+        assert made.style == "old-ruin"
+        with pytest.raises(MapError):
+            registry.world_maps.add_label(coast.id, x=5, y=5, text="X", style="nope", size=20)
+        # A name is as tall as its style says, in percent of the map's longer side
+        # (1000 px): 0.7 % for the ruin, 1 % once it is a region (saved above at 1).
+        assert made.size == 7
+        moved = registry.world_maps.edit_label(
+            coast.id, made.id, text="Ashfall", style="region", angle=0
+        )
+        assert moved.size == 10
+        styles.save(
+            world_id,
+            names=[{"key": "region", "name": "Region", "scale": "3"}],
+            grid={}, pin_text={}, kinds={},
+        )  # fmt: skip
+        found = registry.world_maps.get(coast.id)
+        assert registry.world_maps.label_size(found, "region") == 30  # the new height
+        # Dropping a style of one's own; back to the defaults.
+        again = styles.save(
+            world_id,
+            names=[{"key": "old-ruin", "name": "Old Ruin", "drop": "1"}],
+            grid={}, pin_text={}, kinds={},
+        )  # fmt: skip
+        assert "old-ruin" not in {n.key for n in again.names}
+        assert styles.reset(world_id).names[1].name == "Region"
+
+    async def test_a_name_of_its_own_look(
+        self,
+        table: Table,  # noqa: F811
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        raw, facts = table
+        registry = _registry(facts)
+        world_id = facts["world"].id
+        coast = _map(registry, world_id, "Coast")  # 1000 px on its longer side
+        service = registry.world_maps
+        made = service.add_label(coast.id, x=50, y=50, text="Narrow Vale", style="region")
+        assert made.look is None and made.size == 15  # the region's 1.5 %
+        await _login(raw)
+        url = f"/gm/maps/{coast.id}/labels/{made.id}"
+        base = {"text": "Narrow Vale", "style": "region", "angle": "0"}
+        own = await raw.post(
+            url,
+            data={**base, "own": "1", "look_scale": "0.6", "look_color": "#AA1111",
+                  "look_font": "serif", "look_italic": "1", "look_spacing": "0.1",
+                  "look_opacity": "0.4"},
+        )  # fmt: skip
+        assert own.status_code == 204
+        (label,) = service.get(coast.id).labels
+        assert label.look is not None and label.size == 6  # its own height, not the style's
+        assert (label.look.color, label.look.font, label.look.italic, label.look.caps) == (
+            "#aa1111",
+            "serif",
+            True,
+            False,
+        )
+        assert label.look.opacity == 0.4
+        page = html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
+        assert '"css_font": "Georgia' in page and '"own_look": "Own look for this name"' in page
+        # Kept when the card sends no word on it; a font it lacks is refused.
+        kept = service.edit_label(coast.id, made.id, text="Vale", style="region", angle=0)
+        assert kept.look == label.look and kept.size == 6
+        bad = await raw.post(url, data={**base, "own": "1", "look_font": "comic"})
+        assert bad.status_code == 422
+        # The picture writes it in its own colour.
+        drawn: list[object] = []
+        monkeypatch.setattr("app.services.map_picture._label", lambda *a: drawn.append(a[4]))
+        got = await raw.post(
+            f"/gm/maps/{coast.id}/picture",
+            data={"area": ["0", "0", "1000", "500"], "layers": [label.layer], "grid": ""},
+        )
+        assert got.status_code == 200
+        assert [getattr(x, "color", "") for x in drawn] == ["#aa1111"]
+        # See-through as its opacity says.
+        from PIL import Image as PilImage  # noqa: PLC0415
+
+        from app.services.map_picture import _faded  # noqa: PLC0415
+
+        dot = PilImage.new("RGBA", (2, 2), (10, 20, 30, 200))
+        assert _faded(dot, 0.5).getpixel((0, 0)) == (10, 20, 30, 100)
+        # Back to its style's look and height.
+        plain = await raw.post(url, data={**base, "own": "0"})
+        assert plain.status_code == 204
+        back = service.get(coast.id).labels[0]
+        assert back.look is None and back.size == 15
+
+    async def test_drawn_and_edited_on_the_map(self, table: Table) -> None:  # noqa: F811
+        raw, facts = table
+        registry = _registry(facts)
+        world_id = facts["world"].id
+        registry.table.select(world_id)
+        coast = _map(registry, world_id, "Coast")
+        service = registry.world_maps
+        town = registry.locations.create("Grey Reed", f"w:{world_id}", world_id)
+        service.add_pin(coast.id, x=100, y=100, kind="place", target=town.id)
+        service.set_scale(coast.id, way="width", amount=100, unit="mi")
+        service.set_grid(coast.id, amount=5, unit="mi")
+        await _login(raw)
+        page = html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
+        assert 'id="tool-style"' in page and 'data-dialog="tool-style"' in page
+        saved = await raw.post(
+            f"/gm/maps/{coast.id}/style",
+            data={
+                "action": "save",
+                "names-0-key": "settlement", "names-0-name": "Settlement", "names-0-bold": "1",
+                "names-1-key": "", "names-1-name": "Kingdom", "names-1-color": "#aa2200",
+                "names-1-color_on": "1", "names-1-caps": "1", "names-1-spacing": "0.4",
+                "names-1-scale": "2", "names-1-font": "serif", "names-1-opacity": "0.6",
+                "grid_color": "#00ff00", "grid_color_on": "1", "grid_opacity": "0.7",
+                "grid_width": "2",
+                "pin_color": "#334455", "pin_color_on": "1", "pin_size": "14", "pin_bold": "1",
+                "kind-place-icon": "castle", "kind-place-color": "#123456",
+                "kind-place-color_on": "1",
+                # A colour whose box is not ticked stays the theme's.
+                "kind-npc-color": "#ff0000",
+            },
+        )  # fmt: skip
+        assert saved.status_code == 303 and "saved=1" in saved.headers["location"]
+        page = html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
+        assert ".map-stage .map-label-kingdom{font-family:Georgia" in page
+        assert "text-transform:uppercase;letter-spacing:0.4em;color:#aa2200;opacity:0.6" in page
+        assert ".map-stage .map-pin-name{font-size:14.0px;font-weight:700" in page
+        assert "--tok-fill:#123456;color:#ffffff" in page and "tok-npc.tok-disc" not in page
+        assert '"color": "#00ff00", "opacity": 0.7, "width": 2.0' in page
+        assert '"key": "kingdom", "name": "Kingdom"' in page  # for the viewer
+        assert '<option value="kingdom">Kingdom</option>' in page  # the Name dialog
+        # The place's pin wears the world's icon, and a larger picture for its hover card.
+        pins = page.split("data-pins='", 1)[1] if "data-pins='" in page else page
+        assert "#i-castle" in pins and "tok-xl" in pins
+        # The players see the same style.
+        service.set_players(coast.id, True)
+        places = service.with_layers(coast.id).layers[0]
+        service.edit_layer(
+            coast.id, places.id, name=places.name, visible=True, locked=False, players=True
+        )
+        player = await _player(facts)
+        try:
+            seen = html.unescape((await player.get(f"/maps/{coast.id}")).text)
+            assert ".map-stage .map-label-kingdom" in seen and "#i-castle" in seen
+            assert 'id="tool-style"' not in seen
+        finally:
+            await player.aclose()
+        # Back to Paravent's own.
+        await raw.post(f"/gm/maps/{coast.id}/style", data={"action": "reset"})
+        page = html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
+        assert "map-label-kingdom" not in page and "#i-castle" not in page
+
+    def test_the_picture_follows_the_style(self, tmp_path: Path) -> None:
+        from app.models.gamestate import MapLabel, MapNameStyle, MapStyle
+        from app.services.map_picture import Mark, render
+
+        source = tmp_path / "coast.png"
+        source.write_bytes(picture(1000, 500))
+        style = MapStyle(
+            id="w",
+            names=[MapNameStyle(key="kingdom", name="Kingdom", color="#ff0000")],
+            kinds={"place": {"icon": "castle", "color": "#00ff00"}},
+        )
+        drawn = render(
+            source,
+            10**8,
+            area=(0, 0, 1000, 500),
+            marks=[Mark(800, 400, "", "place")],
+            labels=[MapLabel(x=300, y=200, text="IIIIIIII", style="kingdom", size=60)],
+            style=style,
+        )
+        image = Image.open(io.BytesIO(drawn)).convert("RGB")
+        assert image.getpixel((800, 400)) == (0, 255, 0)  # the kind's own colour
+        reds = [
+            (x, y)
+            for x in range(200, 400)
+            for y in range(160, 240)
+            if image.getpixel((x, y))[0] > 200 and image.getpixel((x, y))[1] < 60
+        ]
+        assert reds  # the name in the style's red

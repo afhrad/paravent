@@ -12,11 +12,12 @@ contacts made and lifestyle paid or owed.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
-from app.models.gamestate import ClockTimer, PlaySession, SessionNote
+from app.models.gamestate import ClockTimer, PlaySession, SessionNote, WorldMap
 from app.models.protocol import EntryKind, ProtocolEntry, Scope, Visibility
 from app.services import features
 from app.services.clock import bastions_due
@@ -48,6 +49,9 @@ class Happened:
     bastion_turns: list[str] = field(default_factory=list)  # whose bastion took a turn
     downtime: int = 0  # downtime days granted
     marks: list[tuple[str, str, str]] = field(default_factory=list)  # (whose, kind, name)
+    # The party's trail walked since the session began (documentation/MAPS.md §8c):
+    # (map, miles, the pin nearest where it set out, the pin nearest where it stopped).
+    journeys: list[tuple[str, float, str, str]] = field(default_factory=list)
 
     @property
     def empty(self) -> bool:
@@ -66,6 +70,7 @@ class Happened:
             or self.bastion_turns
             or self.downtime
             or self.marks
+            or self.journeys
             or (self.minute_from is not None and self.minute_to != self.minute_from)
         )
 
@@ -174,7 +179,24 @@ class PlaySessionService:
                 out.xp[name] = out.xp.get(name, 0) + entry.amount
             elif entry.kind == EntryKind.LEVEL_UP:
                 out.levels.append(entry.subject_name or "?")
+        if minute_from is not None:
+            out.journeys = self._journeys(world_id, minute_from)
         return out
+
+    def _journeys(self, world_id: str, minute_from: int) -> list[tuple[str, float, str, str]]:
+        """The legs of the world's maps' trails that ended after ``minute_from``, in the
+        order walked: the map, the miles, and the named pins nearest their two ends."""
+        legs = [
+            (leg.ended, leg.started, found, leg)
+            for found in self._store.maps.list(lambda m: m.scope.world_id == world_id)
+            for leg in found.trail
+            if leg.ended > minute_from and len(leg.points) > 1
+        ]
+        legs.sort(key=lambda x: (x[0], x[1]))
+        return [
+            (found.name, leg.miles, _near(found, *leg.points[0]), _near(found, *leg.points[-1]))
+            for _ended, _started, found, leg in legs
+        ]
 
     def brief(self, world_id: str) -> Brief:
         """What to know before play (see the module's note)."""
@@ -263,6 +285,20 @@ class PlaySessionService:
 
 
 _COPPER = {"cp": 1, "sp": 10, "ep": 50, "gp": 100, "pp": 1000}
+
+
+def _near(found: WorldMap, x: float, y: float) -> str:
+    """The name of the pin nearest a spot of the map, if one lies within a twentieth of
+    the picture's diagonal; notes are not places."""
+    reach = math.hypot(found.width, found.height) / 20
+    best, name = reach, ""
+    for pin in found.pins:
+        if pin.kind == "note":
+            continue
+        far = math.hypot(pin.x - x, pin.y - y)
+        if far <= best:
+            best, name = far, pin.label or pin.name
+    return name
 
 
 def _copper(purse: str) -> int:

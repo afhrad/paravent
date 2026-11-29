@@ -45,10 +45,18 @@ KIND_ICONS = {
 SIZES = frozenset({"sm", "md", "lg", "xl", "xxl"})
 
 
-def token(tok: Token, size: str = "md", *, badge: str | None = None, title: str = "") -> Element:
-    """A round token: the picture where there is one, else the kind's icon on its disc;
-    ``badge`` a short mark on its edge (a combatant's number). Decorative unless
-    ``title`` names it."""
+def token(
+    tok: Token,
+    size: str = "md",
+    *,
+    badge: str | None = None,
+    title: str = "",
+    icon_name: str | None = None,
+) -> Element:
+    """A round token: the picture where there is one, else the kind's icon on its disc
+    (``icon_name`` another, as a world's map style gives a kind of pin); ``badge`` a
+    short mark on its edge (a combatant's number). Decorative unless ``title`` names
+    it."""
     if size not in SIZES:
         raise ValueError(f"Unknown token size {size!r}")
     shape = "tok-img" if tok.src else "tok-disc"
@@ -62,7 +70,7 @@ def token(tok: Token, size: str = "md", *, badge: str | None = None, title: str 
         if tok.src
         else [
             # The kind's empty frame, its icon in the opening (documentation/TOKENS.md).
-            icon(KIND_ICONS.get(tok.kind, "book-open")),
+            icon(icon_name or KIND_ICONS.get(tok.kind, "book-open")),
             img(class_="tok-ring", src=f"{FRAME_URL}/frame-{kind}.png", alt=""),
         ],
         span(class_="tok-badge")[badge] if badge else None,

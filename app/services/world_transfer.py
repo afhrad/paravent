@@ -67,6 +67,7 @@ CAMPAIGN: dict[str, str] = {
     "npcs": "scope",
     "locations": "scope",
     "maps": "scope",
+    "map_styles": "id",
     "treasures": "scope",
     "encounters": "world",
     "instructions": "world",

@@ -174,6 +174,11 @@ maps; a Mercator-style map measures wrong towards its edges, which the scale for
 
 ## 6. Pins and maps within maps
 
+**Find on the map** (2026-11-27): a field in the toolbar, the gamemaster's and the players',
+searches what the viewer holds by name, pins (their shown name), names, roads and the maps
+lying on this one, at most twelve listed with their kind; choosing one (or Enter for the
+first) centres the map there and opens a pin's card. Players find only what they see.
+
 `MapPin`: `id`, `x`, `y`, `kind`, `target` (an id), `name` (the target's when pinned), an
 optional `label` (shown instead of the target's name; a note's title) and a note's `note`;
 `layer` comes with step 3. The target is one of:
@@ -219,7 +224,11 @@ opens its card.
 **Placing a pin**: *Pin* in the map's toolbar, then a tap on the map, then the target from a
 search over what it may point at (above), or *New place here*, which creates the place (in the map's world, or its adventure)
 and pins it in one go, or a note. Dragging moves a pin;
-its card removes it.
+its card removes it. The dialog opens with the new place's name in focus (2026-11-29);
+above the list a pill per kind it holds (*Places*, *NPCs*, … *All*) narrows it, *Places*
+chosen at first (*All* while the world has none), the search words within the kind
+chosen; each entry's adventure stands in parentheses after its name. Opened to pin one
+thing (`?pin_for=`), its kind's pill is chosen.
 
 **A map within a map.** A map may lie on another: `parent` and `frame`, a rectangle in the
 parent's pixels, drawn on the parent as an outline with the map's name, opening it. The map
@@ -274,6 +283,71 @@ filled in that reads at about 16 px at the zoom it was tapped at (a region large
 smaller); dragging moves it, its card changes the words, style, size, layer and turn (a
 slider, turning it as it moves; no handle on the map) or removes it. A sharper picture
 stretches names with everything else.
+
+## 7b. The world's map style
+
+Built 2026-11-28, at the user's word ("per world", "the name styles"). **One style per
+world** draws all its maps, the players' too (`MapStyle`, `library/map_styles.json` under
+the world's id, `app/services/map_styles.py`; it travels with a world's transfer). *Map
+style* in a map's toolbar opens its dialog (`app/ui/map_styles.py`):
+
+- **Name styles**: the four built in (*settlement*, *region*, *water*, *feature*) may change
+  their words and look but never their key, as names keep it; the gamemaster adds their own
+  (*Kingdom*, *Ruin*: keyed from the name) and removes those again, at most 24. Each has a
+  colour (or the theme's), a font (text, headings, a book face, typewriter), bold, italic,
+  capitals, letter spacing in letter heights, its opacity (1 solid, down to 0.1, the map
+  showing through; 2026-11-29), and its text height in percent of the map's
+  longer side, which all its names are written at. A name's style must be one of its world's; a removed one's names are drawn
+  as plain text.
+- **The hex grid's line**: colour, opacity and width.
+- **The pins' names**: colour, size, bold, italic.
+- **Each kind of pin**: an icon from Paravent's set (`PIN_ICONS`) instead of the kind's own,
+  and its disc's colour, the icon dark or light to read on it. A pin with its own portrait or
+  token keeps it.
+
+The page gets a `<style>` of rules inside the map stage (`style_css`; keys and colours are
+held to patterns, so nothing else enters it), the viewer the name styles to measure a curved
+name and size a new one by (`data-styles`), the grid its line. *Back to Paravent's* forgets
+the style. A map's picture (§9b) follows its colours, opacity, capitals, spacing and pin sizes.
+
+**Hovering a pin** (2026-11-28) shows a card: its picture large (the portrait or token,
+else the kind's icon as the style gives it), its kind, name and a line of its target's
+notes; not on touch screens, where a tap opens the card, and never while the card is open.
+Players' cards carry no notes and no portraits, as their pins.
+
+**A curved name** (2026-11-27, `MapLabel.curve`, −100 to 100): the card's *Curve* slider
+bends the name along a circle's arc as it is dragged, 100 over about 110° arching up
+(`CURVE_MAX`, gentle enough to read; a half circle was too harsh), −100 sagging down, 0
+straight; turned by its angle as before. A bent name's letters gain spacing as it bends
+(`CURVE_SPACING`, up to 0.15 letter heights), so they do not crowd at their feet. The viewer draws it as SVG
+text on the arc (`curvedText`, 100 units to the em, so it scales with the map like a
+straight name), the arc's radius from the name's width as its style sets it; a picture
+(§9b) draws it letter by letter along the same arc. Its glow is a straight name's (a soft shadow of 3 and 6
+screen pixels); a stroke in the SVG's units had grown with the name into a hard band. An edit that sends no curve keeps it.
+Both sliders snap within 4 of their straight positions, marked as ticks beneath them: the
+turn to 0, ±90 and ±180 (270 is −90), the curve to every 25 from −100 to 100; a snapped
+slider's thumb turns green.
+
+**A name's size is its style's** (2026-11-28): each name style has a text height in percent
+of the map's longer side (`MapNameStyle.scale`; settlement 1, region 1.5, water 1.1,
+feature 0.8), so a name keeps its size from a world map to a city map. Neither the *Name*
+dialog nor the card asks for a size; every view and the picture draw a name at its style's
+height (`MapService.label_size`), and a name whose style is gone at the size it was
+stored with. Changing the style on a name's card redraws it at once.
+
+**A name of its own look** (2026-11-29, `MapLabel.look`, a `NameLook`, the look fields
+`MapNameStyle` shares): *Own look for this name* on its card writes it in a height, colour,
+font, bold, italic, capitals, spacing and opacity of its own instead of its style's, for a name
+squeezed into a narrow valley or one capital in red. Ticked, the fields start from its
+style's look and every change redraws the name at once; unticked, it follows its style
+again. Its size is its own height (`MapService.size_of`), in every view and the picture,
+which takes its colour, opacity, capitals and spacing. The card sends `own` "1" with the look or
+"0"; an edit that sends neither (an older caller) keeps it.
+
+**The cards move** (2026-11-29): a card on the map (a name's, a pin's) is dragged by its
+heading anywhere over the map, so it no longer hides what is being edited; it opens at its
+place again next time. Only its position changes (`_updatePosition`), never its fields.
+**Esc** closes an open card, before it ends a tool in hand.
 
 **Notes** are `note` pins (§6) on the *Notes* layer, or on any: a label and Markdown, shown
 in the card. They are what the gamemaster wants to remember at that spot ("the bridge is
@@ -373,6 +447,21 @@ own, *Party's trail*, shown or hidden per user like the grid (`TRAIL` in `Place.
 under its ⋯ the gamemaster shows it to the players too (`WorldMap.trail_players`, off at
 first) or clears it. Players see it only once shown, on a map shown to them, and only hide
 or show it for themselves.
+
+**The party anywhere** (2026-11-27). Each map keeps where the party is on it
+(`WorldMap.party`, `PartySpot`: the spot, the world's minute, and on a road which one, how
+far along and whither, for the travel dialog). A journey along a road puts it there
+(`party_on_route`); the *Party* tool puts it anywhere, off the roads, for the wild or the
+sea: a tap, then a dialog (`move_party`). When the party is on the map already, the way
+from where it was can join the trail as a straight leg, measured by the scale and dated
+from its last spot to now (on by default); the same dialog takes the party off the map. A
+map may hold the party at several scales at once (the world and a city), each its own.
+
+**In the session note** (2026-11-27): *End the session* lists the legs of the world's
+trails that ended after the session began, in the order walked, each with its map, its
+distance and the named pins nearest its two ends, within a twentieth of the picture's
+diagonal ("On the map “Coast”: 53.4 mi., from Grey Reed to Ferry Landing";
+`PlaySessionService._journeys`).
 
 ## 9. The players' view
 
