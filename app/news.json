@@ -1,5 +1,10 @@
 [
  {
+  "at": "2026-11-29T22:24:10+01:00",
+  "en": "Lock a pin, name or road, or the whole map, so nothing moves while you pan; hovering a pin shows its picture; the map screen has one tidy toolbar and fills the window.",
+  "de": "Pins, Namen und Straßen lassen sich sperren, oder gleich die ganze Karte, damit beim Verschieben nichts mitwandert; beim Überfahren zeigt ein Pin sein Bild; die Kartenansicht hat eine aufgeräumte Werkzeugleiste und füllt das Fenster."
+ },
+ {
   "at": "2026-11-29T16:59:55+01:00",
   "en": "Each world gets a map style: colours, fonts, opacity and height for its names, the hex grid's line, and icons and colours for each kind of pin. Names can bend along an arc and take a look of their own. Set the party anywhere on a map, find anything on it by name, and see a pin's picture by hovering it.",
   "de": "Jede Welt bekommt einen Kartenstil: Farben, Schriften, Deckkraft und Höhe für ihre Namen, die Linie des Hexrasters sowie Symbole und Farben für jede Art von Nadel. Namen lassen sich entlang eines Bogens biegen und eigens gestalten. Die Gruppe lässt sich überall auf eine Karte setzen, alles darauf beim Namen finden, und eine Nadel zeigt beim Darüberfahren ihr Bild."
@@ -293,10 +298,5 @@
   "at": "2026-11-20T13:50:15+01:00",
   "en": "Deleted chapters and adventures can be restored for 30 days under Check links, with what was deleted along with them; a link to something deleted lately offers to restore it.",
   "de": "Gelöschte Kapitel und Abenteuer lassen sich 30 Tage lang unter „Links prüfen“ wiederherstellen, mitsamt dem, was mit ihnen gelöscht wurde; ein Link auf kürzlich Gelöschtes bietet an, es wiederherzustellen."
- },
- {
-  "at": "2026-11-20T12:16:55+01:00",
-  "en": "A broken link in a chapter can be pointed at the right object with one click, and renaming reaches notes too.",
-  "de": "Ein kaputter Link im Kapitel lässt sich mit einem Klick auf das richtige Objekt richten, und Umbenennen erreicht auch Notizen."
  }
 ]
