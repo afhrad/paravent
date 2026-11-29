@@ -1342,6 +1342,26 @@ Status legend: **[x]** done · **[~]** partially done · **[ ]** not started
       for all of a world's maps and their pictures; a hover card on every pin; a name may
       take its own look (height, colour, font, spacing, opacity) over its style's; the cards on
       the map move by their heading and close with Esc
+- [x] **Maps: locks for one thing and for the whole map** (2026-11-29, MAPS.md §7): a lock on the card of a
+      pin, name or road keeps that one from being dragged or reshaped, whatever its
+      layer; its other edits stay open. **Lock map** in the toolbar does it for the whole
+      map, so panning never drags a pin or a name; a pin's hover card shows its title
+      image, cover or map thumbnail above its token
+- [x] **Fixes from the UI audit** (2026-11-29, TODO.md): the world's settings opened as
+      a page go to its edit page instead of the dialog's bare fragment (the dialog asks
+      as htmx does); a character without a name is "Unnamed character", not "?", on its
+      followers, story, bastion, level-up, prepare spells and the tracker; the
+      translations' and the 5eTools data page's tables were clipped to nothing (a
+      `width:0` wrapper); skills, actions, senses, subspecies and objects carry their own
+      kind, not "Rule"; a book chapter without a name is linked by its book's; More lights
+      only where it holds the current section; the books' entries light *Books*; one
+      `.page-head` rule instead of two
+- [x] **Maps: a tidier screen** (2026-11-29, MAPS.md §4): one toolbar with the drawing
+      tools and the map's settings in two groups and the finder at its end (settings as
+      icons below 1200 px, scrolling on a phone); the scale badge beside the title; the
+      map fills the window; what a tool says is a chip over the map and the road's
+      terrain bar floats over it; the layer panel with a quiet heading, the current
+      layer marked, rows aligned
 - [x] **Maps: a cache gone is cut again** (2026-11-27, MAPS.md §4): a missing thumbnail
       or tile starts the cutting as opening the map does (a failed one only by opening);
       `python -m app.cli maps tiles` cuts every large map's missing tiles at once. Found

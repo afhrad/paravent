@@ -617,7 +617,7 @@ def _treasure(
             error=error,
             notice_text=notice_text,
             characters=[
-                (pc.id, pc.name or "?")
+                (pc.id, pc.name or page.t("play.unnamed"))
                 for pc in registry.characters.in_world(world.id)
                 if not pc.in_wizard
             ],

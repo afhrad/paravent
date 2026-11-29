@@ -574,7 +574,7 @@ class MapService:
         """Move a pin to another spot."""
         found = self.with_layers(map_id)
         pin = self._pin(found, pin_id)
-        self._unlocked(found, pin.layer)
+        self._unlocked(found, pin.layer, pin)
         px, py = self._clamped(found, x, y)
         moved = pin.model_copy(update={"x": px, "y": py})
         self._store.maps.update(map_id, pins=[moved if p.id == pin_id else p for p in found.pins])
@@ -661,9 +661,43 @@ class MapService:
             raise MapError("atlas.error.layer")
         return layer
 
-    def _unlocked(self, found: WorldMap, layer_id: str) -> None:
+    def _unlocked(
+        self, found: WorldMap, layer_id: str, item: MapPin | MapLabel | MapRoute | None = None
+    ) -> None:
+        """Refuse to move what is locked: the whole map, the item itself, or the layer it
+        sits on."""
         layer = next((x for x in found.layers if x.id == layer_id), None)
-        if layer is not None and layer.locked:
+        if (
+            found.locked
+            or (layer is not None and layer.locked)
+            or (item is not None and item.locked)
+        ):
+            raise MapError("atlas.error.locked")
+
+    def lock_map(self, map_id: str, locked: bool) -> WorldMap:
+        """Lock the whole map against dragging or reshaping anything on it, or unlock it;
+        what is locked on its own, or by its layer, stays so."""
+        self.get(map_id)
+        return self._store.maps.update(map_id, locked=locked)
+
+    def lock_item(self, map_id: str, what: str, item_id: str, locked: bool) -> None:
+        """Lock a single pin, name or road (``what``: pin, label, route) against being
+        dragged or reshaped, or unlock it; its other edits stay open."""
+        found = self.with_layers(map_id)
+        if what == "pin":
+            pin = self._pin(found, item_id).model_copy(update={"locked": locked})
+            self._store.maps.update(
+                map_id, pins=[pin if p.id == item_id else p for p in found.pins]
+            )
+        elif what == "label":
+            label = self._label(found, item_id).model_copy(update={"locked": locked})
+            self._store.maps.update(
+                map_id, labels=[label if x.id == item_id else x for x in found.labels]
+            )
+        elif what == "route":
+            route = self._route(found, item_id)
+            self._put_route(map_id, found, route.model_copy(update={"locked": locked}))
+        else:
             raise MapError("atlas.error.locked")
 
     def _open_layer(self, found: WorldMap, layer_id: str, role: str) -> MapLayer:
@@ -946,7 +980,7 @@ class MapService:
         """Move a name to another spot."""
         found = self.with_layers(map_id)
         current = self._label(found, label_id)
-        self._unlocked(found, current.layer)
+        self._unlocked(found, current.layer, current)
         px, py = self._clamped(found, x, y)
         moved = current.model_copy(update={"x": px, "y": py})
         self._store.maps.update(
@@ -1043,7 +1077,7 @@ class MapService:
         """Move one of a route's points."""
         found = self.with_layers(map_id)
         route = self._route(found, route_id)
-        self._unlocked(found, route.layer)
+        self._unlocked(found, route.layer, route)
         if not 0 <= index < len(route.points):
             raise MapError("atlas.error.route_points")
         points = [list(p) for p in route.points]
@@ -1067,6 +1101,7 @@ class MapService:
         """Take a point out of a route; a route keeps two."""
         found = self.with_layers(map_id)
         route = self._route(found, route_id)
+        self._unlocked(found, route.layer, route)
         if not 0 <= index < len(route.points) or len(route.points) <= 2:
             raise MapError("atlas.error.route_points")
         points = [list(p) for i, p in enumerate(route.points) if i != index]

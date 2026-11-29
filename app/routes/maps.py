@@ -17,7 +17,7 @@ import asyncio
 import json
 import re
 from types import EllipsisType
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
@@ -34,6 +34,7 @@ from app.services.i18n import Translatable
 from app.services.map_picture import Hexes, Mark, area_of, render
 from app.services.map_tiles import needs_tiles
 from app.services.maps import GRID, LAYER_ROLES, TRAIL, MapError
+from app.services.title_images import KINDS as TITLE_KINDS
 from app.services.tokens import Token
 from app.services.travel import Leg
 from app.store.registry import StoreRegistry
@@ -48,6 +49,7 @@ from app.ui.library_links import (
     chapter_url,
     character_url,
     location_url,
+    media_url,
     npc_url,
     treasure_url,
 )
@@ -254,6 +256,20 @@ def _record_text(record: Any) -> str:
     return ""
 
 
+def _pin_image(registry: StoreRegistry, kind: str, target: str, record: Any) -> str:
+    """The picture a pin's hover card shows above its name: a place's, encounter's,
+    quest's or faction's title image, an adventure's or chapter's cover, a map's
+    thumbnail; "" without one. An NPC shows only its token, made from its portrait."""
+    if kind in TITLE_KINDS:
+        found = registry.title_images.of(kind, target)
+        return media_url(*found) if found else ""
+    if kind in ("adventure", "chapter") and record is not None and record.cover:
+        return media_url(record.id, record.cover)
+    if kind == "map" and record is not None:
+        return f"{map_url(target)}/thumb"
+    return ""
+
+
 def layer_names(page: Page) -> dict[str, str]:
     """The four layers a new map starts with, named in the reader's language."""
     return {role: page.t(f"atlas.layer.role.{role}") for role in LAYER_ROLES}
@@ -279,6 +295,14 @@ def _pins(page: Page, registry: StoreRegistry, found: WorldMap) -> list[PinView]
             url = ref_url(*_reference_parts(pin.target), world_id)
         if pin.kind in ("npc", "place", "encounter", "treasure", "character") and not gone:
             tok = page.token_of(pin.kind, world_id, pin.target)
+        elif pin.kind == "reference" and not gone:
+            category, name_of, source = _reference_parts(pin.target)
+            tok = (
+                registry.monster_token(name_of, source, world_id)
+                if category == "monster"
+                else registry.tokens.of_entry(category, name_of, source)
+            )
+            tok = tok if tok.src else Token(pin.kind)
         else:
             tok = Token(pin.kind)
         out.append(
@@ -297,6 +321,8 @@ def _pins(page: Page, registry: StoreRegistry, found: WorldMap) -> list[PinView]
                 excerpt=_excerpt(pin.note if pin.kind == "note" else notes),
                 gone=gone,
                 note=pin.note,
+                locked=pin.locked,
+                image="" if gone else _pin_image(registry, pin.kind, pin.target, record),
             )
         )
     return out
@@ -384,6 +410,7 @@ def _route_view(
             for i, st in enumerate(route.stretches)
         ],
         miles=round(sum(lengths), 3) if lengths is not None else None,
+        locked=route.locked,
         stops=[{"at": x.at, "index": x.index, "name": x.name} for x in service.stops(found, route)]
         if stops
         else [],
@@ -440,6 +467,7 @@ def _context(
             angle=x.angle,
             curve=x.curve,
             look=look_json(x.look),
+            locked=x.locked,
         )
         for x in found.labels
     ]
@@ -1164,6 +1192,37 @@ async def lock_layer(
     """Lock a layer or unlock it, from the panel."""
     try:
         registry.world_maps.lock_layer(_map(registry, map_id).id, layer_id, locked == "1")
+    except MapError as exc:
+        raise HTTPException(status_code=422) from exc
+    return Response(status_code=204)
+
+
+@router.post(f"{MAPS_URL}/{{map_id}}/lock", status_code=204)
+async def lock_map(
+    _gm: GamemasterDep,
+    registry: RegistryDep,
+    map_id: str,
+    locked: Annotated[str, Form()] = "",
+) -> Response:
+    """Lock the whole map against dragging anything on it, or unlock it, from its toolbar."""
+    registry.world_maps.lock_map(_map(registry, map_id).id, locked == "1")
+    return Response(status_code=204)
+
+
+@router.post(f"{MAPS_URL}/{{map_id}}/{{what}}/{{item_id}}/lock", status_code=204)
+async def lock_item(
+    _gm: GamemasterDep,
+    registry: RegistryDep,
+    map_id: str,
+    what: Literal["pins", "labels", "routes"],
+    item_id: str,
+    locked: Annotated[str, Form()] = "",
+) -> Response:
+    """Lock a single pin, name or road against moving, or unlock it, from its card."""
+    try:
+        registry.world_maps.lock_item(
+            _map(registry, map_id).id, what.removesuffix("s"), item_id, locked == "1"
+        )
     except MapError as exc:
         raise HTTPException(status_code=422) from exc
     return Response(status_code=204)

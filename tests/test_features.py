@@ -17,6 +17,9 @@ from app.store.registry import StoreRegistry
 from tests.conftest import requires_corpus
 from tests.test_travel_downtime_shop import player_of, table  # noqa: F401
 
+# What the settings dialog's script sends: the fragment, not a page.
+HX = {"HX-Request": "true"}
+
 
 class TestSwitches:
     def test_a_world_from_before_plays_with_everything(self) -> None:
@@ -100,6 +103,6 @@ class TestOnTheScreens:
             sheet = (await player.get(f"/characters/{lyra}")).text
             assert "/safety/xcard" not in sheet and 'href="/safety"' not in sheet
         # The settings dialog shows the choice.
-        dialog = (await ac.get("/gm/world/settings")).text
+        dialog = (await ac.get("/gm/world/settings", headers=HX)).text
         assert 'name="features" type="checkbox" value="travel" checked' in dialog
         assert 'value="shops" checked' not in dialog

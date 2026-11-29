@@ -2017,7 +2017,7 @@ def character_block(
         header(class_="sb-head cb-pc-head")[
             span(class_="eyebrow")[t("combat.pc_kind")],
             div(class_="cb-pc-title")[
-                h1(class_="sb-name")[pc.name or "?"],
+                h1(class_="sb-name")[pc.name or t("play.unnamed")],
                 a(
                     href=f"/characters/{character_id}",
                     class_="btn btn-sm cb-pc-open",

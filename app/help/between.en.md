@@ -45,7 +45,8 @@ The **Session** button on the party view opens the session page.
   it, or share it with characters as a handout in their journal.
 - **Map style** sets how all maps of this world are drawn: your own name styles (colour,
   font, capitals, spacing) beside the four built in, the hex grid's colour, the pins' names,
-  and each kind of pin's icon and colour. Hovering a pin shows its picture and notes.
+  and each kind of pin's icon and colour. Hovering a pin shows its token, its title image
+  or cover above, and its notes.
 - **Names on the map**: tap one to change its words, style, turn and *Curve*; the curve
   slider bends the name along an arc as you drag it, for a river or a mountain range. Its
   size comes from its style's height (*Map style*); *Own look for this name* gives it a
@@ -57,6 +58,10 @@ The **Session** button on the party view opens the session page.
   went, with when and how far. Under its ⋯ in the layers you show it to the players or
   clear it. **Party** in the toolbar puts the party anywhere, off the roads (a tap), and
   can draw the way from where it was onto the trail. The session note lists the journeys.
+- **Lock**: the lock on a pin's, name's or road's card keeps that one from being dragged
+  or reshaped by accident; you can still change its words, style and layer. The lock beside
+  a layer in the panel does the same for everything on it, and **Lock map** in the toolbar
+  for the whole map, so dragging the map never takes a pin or a name along.
 - **Find on the map** searches the map's pins, names and roads and centres on the one
   you choose.
 

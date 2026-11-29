@@ -1809,16 +1809,20 @@ def _settings_again(url: str) -> str:
 
 @router.get("/gm/world/settings", response_class=HTMLResponse)
 async def world_settings(
+    request: Request,
     _gm: GamemasterDep,
     page: PageDep,
     registry: RegistryDep,
     next: str = "",  # noqa: A002 — the query parameter's name
-) -> HTMLResponse:
+) -> Response:
     """The current world's form and its cover and pictures, for the settings dialog the
-    world menu opens."""
+    world menu opens. Opened as a page (its address typed, the dialog's script failing),
+    the world's own edit page instead, as the fragment alone has no page around it."""
     world = registry.table.world()
     if world is None:
         raise HTTPException(status_code=404)
+    if request.headers.get("HX-Request") != "true":
+        return redirect(f"{WORLDS_URL}/{world.id}/edit")
     back = safe_next(next) or ""
     return html(
         [

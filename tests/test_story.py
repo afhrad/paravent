@@ -110,3 +110,12 @@ async def test_a_quest_rewards_a_mark(table: tuple[AsyncClient, StoreRegistry, s
     ]
     happened = registry.play_sessions.happened(world, session.started_at, None)
     assert happened.marks == [("Lyra Mooncaller", "title", "Warden of the March")]
+
+
+@requires_corpus
+async def test_a_character_without_a_name(table: tuple[AsyncClient, StoreRegistry, str]) -> None:
+    ac, registry, lyra = table
+    registry.gamestate.characters.update(lyra, name="")
+    for address in (f"/characters/{lyra}/story", f"/characters/{lyra}/followers"):
+        page = html.unescape((await ac.get(address)).text)
+        assert "Unnamed character" in page and "?'s" not in page and "← ?" not in page, address

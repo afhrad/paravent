@@ -52,12 +52,18 @@ stehen auf seiner Seite.
 - **Kartenstil** legt fest, wie alle Karten dieser Welt gezeichnet werden: eigene
   Namensstile (Farbe, Schrift, Großbuchstaben, Sperrung) neben den vier eingebauten, die
   Farbe des Hexrasters, die Namen der Nadeln und Symbol und Farbe jeder Art von Nadel.
-  Fährt die Maus über eine Nadel, zeigt sie ihr Bild und ihre Notizen.
+  Fährt die Maus über eine Nadel, zeigt sie ihren Token, darüber ihr Titelbild
+  oder Cover, und ihre Notizen.
 - **Namen auf der Karte**: Tippe einen an, um Worte, Stil, Drehung und *Krümmung* zu
   ändern; seine Größe kommt von der Höhe seines Stils (*Kartenstil*); der Krümmungsregler biegt den Namen beim Ziehen entlang eines Bogens, für einen
   Fluss oder ein Gebirge. *Eigenes Aussehen für diesen Namen* gibt ihm eigene Höhe, Farbe,
   Schrift, Sperrung und Deckkraft, damit er in ein enges Tal passt. Eine Karte zieht man an ihrer
   Überschrift beiseite; Esc schließt sie.
+- **Sperren**: Die Sperre auf der Karte einer Nadel, eines Namens oder eines Wegs hält
+  genau diesen davon ab, versehentlich verschoben oder umgeformt zu werden; Worte, Stil und
+  Ebene lassen sich weiter ändern. Die Sperre neben einer Ebene tut das für alles darauf,
+  **Karte sperren** in der Werkzeugleiste für die ganze Karte, damit das Verschieben der
+  Karte nie eine Nadel oder einen Namen mitnimmt.
 - **Hexfelder** (sobald die Karte einen Maßstab hat) legt Hexfelder der eingegebenen Größe
   über die Karte; *An einem Hexfeld ausrichten* passt sie an ein Raster an, das auf dem
   Bild gedruckt ist. Das Lineal zählt die Hexfelder.

@@ -69,6 +69,12 @@ class TestMemory:
     def test_a_page_outside_every_section_is_not_remembered(self) -> None:
         assert remember({}, "/ref/spell/PHB/Fireball", 200) == {}
 
+    def test_an_entry_of_the_books_lights_books_without_being_its_place(self) -> None:
+        for role in NAV:
+            books = next(item for item in NAV[role] if item.href == "/books")
+            assert books.lit("/ref/spell/PHB/Fireball") and not books.contains("/ref/x")
+            assert not books.lit("/reference") and books.lit("/books/phb")
+
     def test_the_cookie_cannot_point_elsewhere(self) -> None:
         raw = quote(
             json.dumps(
@@ -133,7 +139,9 @@ class TestInTheApp:
         world = registry.worlds.create(WorldInput(name="Mirefall"))
         await gm.get(f"/gm/worlds/{world.id}")
         await gm.get("/gm/worlds", headers={"HX-Request": "true"})
-        assert read_memory(gm.cookies.get(NAV_COOKIE)) == {"/gm/adventures": f"/gm/worlds/{world.id}"}
+        assert read_memory(gm.cookies.get(NAV_COOKIE)) == {
+            "/gm/adventures": f"/gm/worlds/{world.id}"
+        }
         registry.worlds.delete(world.id)
         assert (await gm.get(f"/gm/worlds/{world.id}")).status_code == 404
         assert read_memory(gm.cookies.get(NAV_COOKIE)) == {}
@@ -148,7 +156,9 @@ class TestInTheApp:
         other = registry.worlds.create(WorldInput(name="Aldmere"))
         await gm.get(f"/gm/worlds/{world.id}", headers={"Sec-Fetch-Mode": "navigate"})
         await gm.get(f"/gm/worlds/{other.id}", headers={"Sec-Fetch-Mode": "cors"})
-        assert read_memory(gm.cookies.get(NAV_COOKIE)) == {"/gm/adventures": f"/gm/worlds/{world.id}"}
+        assert read_memory(gm.cookies.get(NAV_COOKIE)) == {
+            "/gm/adventures": f"/gm/worlds/{world.id}"
+        }
         user = registry.auth.find_user("dm")
         assert user is not None
         assert registry.places.get(user.id).last == f"/gm/worlds/{world.id}"
@@ -191,7 +201,9 @@ class TestPageChangedInPlace:
         assert read_memory(gm.cookies.get(NAV_COOKIE)) == {
             "/gm/adventures": f"/gm/worlds/{world.id}?sel=abc"
         }
-        assert nav_link((await gm.get("/gm")).text, "Adventures") == (f"/gm/worlds/{world.id}?sel=abc")
+        assert nav_link((await gm.get("/gm")).text, "Adventures") == (
+            f"/gm/worlds/{world.id}?sel=abc"
+        )
 
     async def test_a_failing_fragment_forgets_nothing(
         self, gm: AsyncClient, registry: StoreRegistry
@@ -202,4 +214,6 @@ class TestPageChangedInPlace:
             "/gm/worlds/nope",
             headers={"HX-Request": "true", "HX-Current-URL": f"http://test/gm/worlds/{world.id}"},
         )
-        assert read_memory(gm.cookies.get(NAV_COOKIE)) == {"/gm/adventures": f"/gm/worlds/{world.id}"}
+        assert read_memory(gm.cookies.get(NAV_COOKIE)) == {
+            "/gm/adventures": f"/gm/worlds/{world.id}"
+        }

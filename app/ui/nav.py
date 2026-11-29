@@ -42,7 +42,8 @@ class NavItem:
     anything wider, 2 and 3 move into **More** in turn. ``world`` marks a section of the
     table's world, whose remembered page is forgotten when the world changes. ``feature``
     names the world feature the section belongs to (app/services/features.py): it is not
-    shown while the table's world plays without it.
+    shown while the table's world plays without it. ``lights`` are pages outside the
+    section that light it all the same (the books' entries for *Books*), never remembered.
     """
 
     key: str
@@ -52,6 +53,11 @@ class NavItem:
     rank: int = 0
     world: bool = False
     feature: str = ""
+    lights: tuple[str, ...] = ()
+
+    def lit(self, path: str) -> bool:
+        """Whether the bar marks this item as where ``path`` is."""
+        return self.contains(path) or any(path.startswith(p + "/") for p in self.lights)
 
     def contains(self, path: str) -> bool:
         """Whether ``path`` (without its query) lies in this item's section."""
@@ -98,13 +104,13 @@ NAV: dict[Role, tuple[NavItem, ...]] = {
             3,
             True,
         ),
-        NavItem("nav.books", "/books", "book-open", ("/screen",), rank=3),
+        NavItem("nav.books", "/books", "book-open", ("/screen",), rank=3, lights=("/ref",)),
     ),
     Role.PLAYER: (
         NavItem(
             "nav.characters", "/play", "users-round", ("/characters", "/chargen", "/play/combat")
         ),
-        NavItem("nav.books", "/books", "book-open", ("/screen",)),
+        NavItem("nav.books", "/books", "book-open", ("/screen",), lights=("/ref",)),
         NavItem("nav.journal", "/journal", "scroll"),
         NavItem("nav.maps", "/maps", "map-pinned"),
     ),

@@ -71,7 +71,9 @@ Thirteen links do not fit as words: wide screens show icon and word, narrower on
 (the word as its title and for screen readers), and what still does not fit moves into a **More**
 menu at the bar's end, in order. On a phone the bottom bar keeps Table, Adventures, Encounters,
 Combat and **More** (a sheet with the rest). Each item still remembers the last page read in it
-(app/ui/nav.py), now per world.
+(app/ui/nav.py), now per world. **More is lit** only at the widths where the current
+section sits in it, never beside the same section lit in the bar (2026-11-29). An entry of
+the books (`/ref/…`) lights *Books* without becoming its place to return to (`lights`).
 
 Players: unchanged (Characters, Books, Journal), all of it the current world's.
 

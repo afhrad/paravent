@@ -580,7 +580,8 @@
         dlg.querySelectorAll('input[name="effects"]').forEach((box_) => {
           box_.checked = new RegExp(`(^|\\s)${box_.value}(\\s|$)`).test(words || "");
         });
-        frame(root.dataset.media + path, parseFrame(crop) || { x: 0, y: 0, w: 1, h: 1 });
+        // A ".." step kept from the browser's folding, as the server writes it (media_url).
+        frame(root.dataset.media + path.replace(/(^|\/)\.\.\//g, "$1..%2F"), parseFrame(crop) || { x: 0, y: 0, w: 1, h: 1 });
         if (tagsField) tagsField.value = "";
         load().then(() => {
           if (tagsField) tagsField.value = tagsOf(path);

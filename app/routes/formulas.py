@@ -20,10 +20,11 @@ router = APIRouter(tags=["formulas"])
 
 
 def _found(
-    registry: StoreRegistry, world_id: str, name: str, source: str
+    registry: StoreRegistry, world_id: str, name: str, source: str, unnamed: str
 ) -> tuple[str, str, list[tuple[str, str, bool]]] | None:
     """A magic item of the world's books: its name, reference and the world's characters
-    (with whether each holds its formula); None when the books lack it."""
+    (with whether each holds its formula, one without a name called ``unnamed``); None
+    when the books lack it."""
     if registry.gamestate.worlds.find(world_id) is None or not registry.feature(
         world_id, "downtime"
     ):
@@ -37,7 +38,7 @@ def _found(
     shown = str(entry.data.get("name", name))
     ref = f"{shown}|{entry.data.get('source', source)}"
     party = [
-        (pc.id, pc.name or "?", any(f.reference.lower() == ref.lower() for f in pc.formulas))
+        (pc.id, pc.name or unnamed, any(f.reference.lower() == ref.lower() for f in pc.formulas))
         for pc in registry.gamestate.characters.of_world(world_id, drafts=False)
     ]
     return shown, ref, party
@@ -53,7 +54,7 @@ async def give_form(
     source: str = "",
 ) -> HTMLResponse:
     """Whom the formula goes to."""
-    found = _found(registry, world, name, source)
+    found = _found(registry, world, name, source, page.t("play.unnamed"))
     if found is None:
         return html(alert(page.t("crafting.error.unknown")))
     shown, _ref, members = found
@@ -68,7 +69,7 @@ async def give(
     form = await request.form()
     world_id = str(form.get("world", ""))
     name, source = str(form.get("name", "")), str(form.get("source", ""))
-    found = _found(registry, world_id, name, source)
+    found = _found(registry, world_id, name, source, page.t("play.unnamed"))
     if found is None:
         return html(alert(page.t("crafting.error.unknown")))
     shown, ref, members = found
@@ -82,5 +83,7 @@ async def give(
             world_id, ref, chosen, user.username, user.display_name or user.username
         )
         result = notice(page.t("crafting.given", names=", ".join(names)))
-        _shown, _ref, members = _found(registry, world_id, name, source) or (shown, ref, members)
+        _shown, _ref, members = _found(
+            registry, world_id, name, source, page.t("play.unnamed")
+        ) or (shown, ref, members)
     return html(formula_form(page, world_id, shown, source, members, result=result))

@@ -260,7 +260,8 @@
     var src = target.dataset.src;
     if (src && !target.dataset.loaded) {
       target.dataset.loaded = '1';
-      fetch(src, { credentials: 'same-origin' })
+      // Asked as htmx asks: the server answers the fragment, not the page.
+      fetch(src, { credentials: 'same-origin', headers: { 'HX-Request': 'true' } })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
         .then(function (html) {
           var body = target.querySelector('.dialog-body') || target;

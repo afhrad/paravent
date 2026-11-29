@@ -18,6 +18,9 @@ from app.services.table import TableError
 from app.services.worlds import WorldInput
 from app.store.registry import StoreRegistry
 
+# What the settings dialog's script sends: the fragment, not a page.
+HX = {"HX-Request": "true"}
+
 PASSWORD = "correct horse"
 
 
@@ -86,9 +89,12 @@ async def test_the_world_menu_chooses_makes_and_sets_up(
     assert registry.table.world_id() == salt.id
     assert (await gm.post("/gm/world/select", data={"world": "gone"})).status_code == 404
     # The settings dialog's content: the world form, saving back to the page it was opened on.
-    form = (await gm.get("/gm/world/settings", params={"next": "/gm/encounters"})).text
+    form = (await gm.get("/gm/world/settings", params={"next": "/gm/encounters"}, headers=HX)).text
     assert f'action="/gm/worlds/{salt.id}"' in form and 'name="next" value="/gm/encounters"' in form
     assert "<html" not in form and "data-close" in form
+    # Opened as a page, the world's own edit page instead of the bare fragment.
+    typed = await gm.get("/gm/world/settings")
+    assert typed.status_code == 303 and typed.headers["location"] == f"/gm/worlds/{salt.id}/edit"
     saved = await gm.post(
         f"/gm/worlds/{salt.id}", data={"name": "Salt Coast", "next": "/gm/encounters"}
     )
@@ -138,7 +144,7 @@ async def test_the_bar_links_the_current_world(gm: AsyncClient, registry: StoreR
         assert f'href="{href}"' in bar, href
     assert 'href="/gm/worlds"' not in bar and 'class="nav-more"' in bar
     assert 'href="/gm/npcs" class="nav-r2" aria-current="page"' in bar
-    assert 'class="nav-more-button is-current"' in bar  # the NPCs may sit in More
+    assert 'class="nav-more-button is-current cur-r2"' in bar  # the NPCs may sit in More
     for address in ("/gm/adventures", "/gm/places", "/gm/treasure", "/gm/sessions"):
         assert (await gm.get(address)).status_code == 200, address
     # Choosing another world from a world's page: the same section of the new one, and
@@ -254,7 +260,7 @@ async def test_the_settings_hold_the_pictures_and_the_list_is_the_menus(
     gm: AsyncClient, registry: StoreRegistry
 ) -> None:
     grey = registry.worlds.create(WorldInput(name="Grey Reed"))
-    form = (await gm.get("/gm/world/settings", params={"next": "/gm/npcs"})).text
+    form = (await gm.get("/gm/world/settings", params={"next": "/gm/npcs"}, headers=HX)).text
     # Its cover and pictures, coming back to the page with the dialog open again.
     assert 'class="panel images-panel"' in form and "data-image-editor" in form
     assert 'name="next" value="/gm/npcs?settings=1"' in form

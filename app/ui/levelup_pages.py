@@ -401,11 +401,17 @@ def levelup_page(
     t = page.t
     return app_shell(
         page,
-        t("levelup.page_title", name=pc.name or "?"),
+        t("levelup.page_title", name=pc.name or t("play.unnamed")),
         div(class_="cg-page")[
             div(class_="cg-head")[
                 span(class_="eyebrow")[t("levelup.eyebrow")],
-                h1[t("levelup.heading", name=pc.name or "?", level=lu.character_level)],
+                h1[
+                    t(
+                        "levelup.heading",
+                        name=pc.name or t("play.unnamed"),
+                        level=lu.character_level,
+                    )
+                ],
             ],
             levelup_form(page, pc, lu, planner, world=world, flash=flash),
         ],

@@ -15,7 +15,7 @@ import httpx
 import pytest
 from PIL import Image
 
-from app.models.gamestate import MapPin, Scope, World
+from app.models.gamestate import MapPin, Npc, Scope, World
 from app.services.map_tiles import (
     MapImageError,
     build,
@@ -28,6 +28,7 @@ from app.services.map_tiles import (
 from app.services.maps import MapError, feet_per_px
 from app.services.trash import TrashError
 from app.services.world_copy import WorldCopyError
+from app.ui.library_links import media_url
 from tests.test_mcp import PASSWORD, table  # noqa: F401 - the fixture
 
 Table = tuple[httpx.AsyncClient, Any]
@@ -1592,6 +1593,79 @@ class TestMapStyle:
         )  # fmt: skip
         assert "old-ruin" not in {n.key for n in again.names}
         assert styles.reset(world_id).names[1].name == "Region"
+
+    async def test_a_single_thing_locked(
+        self,
+        table: Table,  # noqa: F811
+    ) -> None:
+        raw, facts = table
+        registry = _registry(facts)
+        coast = _map(registry, facts["world"].id, "Coast")
+        service = registry.world_maps
+        pin = service.add_pin(coast.id, x=10, y=10, kind="note", label="Cave")
+        name = service.add_label(coast.id, x=50, y=50, text="Vale", style="region")
+        road = service.add_route(coast.id, name="", kind="road", points=[(1, 1), (5, 5), (9, 9)])
+        await _login(raw)
+        base = f"/gm/maps/{coast.id}"
+        for what, item in (("pins", pin), ("labels", name), ("routes", road)):
+            got = await raw.post(f"{base}/{what}/{item.id}/lock", data={"locked": "1"})
+            assert got.status_code == 204
+        found = service.get(coast.id)
+        assert found.pins[0].locked and found.labels[0].locked and found.routes[0].locked
+        # Nothing locked moves, nor is reshaped; its layer stays unlocked.
+        assert not any(layer.locked for layer in found.layers)
+        for move in (
+            lambda: service.move_pin(coast.id, pin.id, 20, 20),
+            lambda: service.move_label(coast.id, name.id, 60, 60),
+            lambda: service.move_route_point(coast.id, road.id, 1, 6, 6),
+            lambda: service.remove_route_point(coast.id, road.id, 1),
+        ):
+            with pytest.raises(MapError):
+                move()
+        moved = await raw.post(f"{base}/pins/{pin.id}/move", data={"x": "20", "y": "20"})
+        assert moved.status_code == 422
+        # Its other edits stay open, and keep the lock.
+        service.edit_pin(coast.id, pin.id, label="Deep Cave", note="")
+        assert service.get(coast.id).pins[0].locked
+        page = html.unescape((await raw.get(base)).text)
+        assert '"locked": true' in page and '"lock_item": "Lock"' in page
+        # Unlocked, it moves again; an unknown kind is refused.
+        await raw.post(f"{base}/pins/{pin.id}/lock", data={"locked": ""})
+        assert service.move_pin(coast.id, pin.id, 20, 20).x == 20
+        # The whole map locked: nothing on it moves, though nothing is locked itself.
+        assert (await raw.post(f"{base}/lock", data={"locked": "1"})).status_code == 204
+        assert service.get(coast.id).locked
+        with pytest.raises(MapError):
+            service.move_pin(coast.id, pin.id, 30, 30)
+        page = html.unescape((await raw.get(base)).text)
+        assert 'data-locked="1"' in page and "Unlock map" in page
+        await raw.post(f"{base}/lock", data={"locked": ""})
+        assert service.move_pin(coast.id, pin.id, 30, 30).x == 30
+        assert (await raw.post(f"{base}/frames/{pin.id}/lock")).status_code == 422
+        assert (await raw.post(f"{base}/pins/nothing/lock")).status_code == 422
+
+    async def test_a_pin_hover_shows_its_picture(
+        self,
+        table: Table,  # noqa: F811
+    ) -> None:
+        raw, facts = table
+        registry = _registry(facts)
+        world_id = facts["world"].id
+        coast = _map(registry, world_id, "Coast")
+        city = _map(registry, world_id, "City")
+        maren = registry.gamestate.npcs.create(
+            Npc(scope=Scope(world_id=world_id), name="Maren", portrait="media/maren.webp")
+        )
+        service = registry.world_maps
+        service.add_pin(coast.id, x=5, y=5, kind="map", target=city.id)
+        service.add_pin(coast.id, x=9, y=9, kind="npc", target=maren.id)
+        service.add_pin(coast.id, x=12, y=12, kind="note", label="Cave")
+        await _login(raw)
+        page = html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
+        assert f'"image": "/gm/maps/{city.id}/thumb"' in page
+        # An NPC shows only its token, a note nothing above.
+        assert media_url(world_id, "media/maren.webp") not in page
+        assert page.count('"image": ""') == 2
 
     async def test_a_name_of_its_own_look(
         self,

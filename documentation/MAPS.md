@@ -147,6 +147,15 @@ server: each cutting writes a part of its own and puts it in place whole.
 (`library/places.json`, which already keeps where a user left off), saved a moment after
 the map stops moving. Opening a map from a pin or a place centres there instead.
 
+**The screen** (2026-11-29): the title with its scale badge beside it, then one toolbar,
+the drawing tools (ruler, pin, name, road, party) and the map's own settings (lock, lay a
+map on it, scale, hex grid, picture, map style) in two groups, *Find on the map* at its
+end. Below 1200 px the settings show only their icons, each named in its title; on a
+phone the tools scroll sideways and the finder takes its own row. The map fills the
+window's height, the layer panel beside it from 1100 px. What a tool says (where to
+tap, the distance measured) is a chip over the map's foot, gone while empty; the road's
+terrain bar floats over its top, so the map never moves while drawing.
+
 ---
 
 ## 5. The scale
@@ -267,7 +276,14 @@ the panel stands beside the map on a wide screen and folds beneath it on a narro
 on the iPad does not hide them on the laptop; the layer's `visible` is the start for a user
 who has not chosen. The toolbar's tools (pin, name, road) add to the *current* layer, chosen
 in the panel; a locked layer cannot be the current one. With none chosen, a pin goes on
-*Places* (a note on *Notes*) and a name on *Names*. The current layer is remembered by the
+*Places* (a note on *Notes*) and a name on *Names*. **A single pin, name or road locks too**
+(2026-11-29, `locked` on each): the lock on its card keeps that one from being dragged, its
+points moved or taken out, whatever its layer; its words, style and layer stay editable,
+and unlocking its layer leaves it locked (`MapService.lock_item`, `POST
+/gm/maps/<id>/<pins|labels|routes>/<id>/lock`). **The whole map locks** from its toolbar
+(2026-11-29, `WorldMap.locked`, `POST /gm/maps/<id>/lock`): nothing on it drags or reshapes,
+so panning cannot take a pin or a name along; the map itself still pans, and what is
+locked on its own or by its layer stays so when the map is unlocked. The current layer is remembered by the
 browser, per map; a layer is a group and a pane of its own, so the order is the drawing
 order. A map from before layers gets the four on first opening, its pins put on *Places*
 and *Notes*.
@@ -313,7 +329,10 @@ the style. A map's picture (§9b) follows its colours, opacity, capitals, spacin
 **Hovering a pin** (2026-11-28) shows a card: its picture large (the portrait or token,
 else the kind's icon as the style gives it), its kind, name and a line of its target's
 notes; not on touch screens, where a tap opens the card, and never while the card is open.
-Players' cards carry no notes and no portraits, as their pins.
+Players' cards carry no notes and no portraits, as their pins. **A picture above**
+(2026-11-29, `PinView.image`): a place's, encounter's, quest's or faction's title image, an
+adventure's or chapter's cover, a map's thumbnail, over the card's full width (an NPC
+shows only its token, made from its portrait); an entry of the books shows its 5eTools token (a creature the table's own picture).
 
 **A curved name** (2026-11-27, `MapLabel.curve`, −100 to 100): the card's *Curve* slider
 bends the name along a circle's arc as it is dragged, 100 over about 110° arching up
@@ -377,7 +396,7 @@ has to navigate on it, as travel already treats a path; across country the navig
 
 **Drawn as lines** coloured by kind (a difficult stretch thicker), the name on its middle
 stretch when zoomed in. Editing: *Road* in the toolbar, then taps or drags for its points,
-the terrain and difficulty chosen in a bar above the map as it goes (each segment takes the
+the terrain and difficulty chosen in a bar floating over the map's top as it goes (each segment takes the
 choice made when it was drawn), *Done* or a double tap, then its name and kind. Its card
 says its kind, length and terrains, and offers *Travel* and *Move its points*; folded under
 *Edit*, its name, kind, layer and each stretch's terrain and difficulty, and *Remove road*.

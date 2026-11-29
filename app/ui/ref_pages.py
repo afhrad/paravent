@@ -123,6 +123,12 @@ CATEGORY_KEY = {
     "hazard": "ref.kind.hazard",
     "disease": "ref.kind.disease",
     "reward": "ref.kind.reward",
+    "variantrule": "ref.kind.rule",
+    "object": "ref.kind.object",
+    "action": "search.kind.action",
+    "skill": "search.kind.skill",
+    "sense": "search.kind.sense",
+    "subrace": "search.kind.subrace",
 }
 
 
@@ -1394,10 +1400,14 @@ def _backlinks(page: Page, links: Backlinks, world_id: str | None) -> Node:
         href = owner.url or ref_url(owner.category, owner.name, owner.source, world_id)
         if owner.url and world_id:
             href = f"{owner.url}?{urlencode({'world': world_id})}"
+        # A chapter the book leaves without a name goes by its book's.
+        context = owner.context if shown else ""
         return li[
-            a(href=href, class_="ref", title=owner.name if shown != owner.name else None)[shown],
+            a(href=href, class_="ref", title=owner.name if shown != owner.name else None)[
+                shown or owner.context or shown_source(owner.source)
+            ],
             small(class_="bl-src")[
-                " · ".join(x for x in (owner.context, shown_source(owner.source)) if x)
+                " · ".join(x for x in (context, shown_source(owner.source)) if x)
             ],
         ]
 

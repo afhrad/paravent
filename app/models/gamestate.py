@@ -490,6 +490,8 @@ class MapPin(GameStateModel):
     label: str = Field(default="", max_length=120)
     # A note's text, Paravent Markdown.
     note: str = Field(default="", max_length=4000)
+    # Kept from being dragged by accident, whatever its layer (documentation/MAPS.md §7).
+    locked: bool = False
 
 
 # The layers a new map starts with (documentation/MAPS.md §7); a layer the gamemaster
@@ -553,6 +555,8 @@ class MapLabel(GameStateModel):
     # Its own look, written instead of its style's (a name squeezed into a narrow
     # valley, a capital in red); None follows the style.
     look: NameLook | None = None
+    # Kept from being dragged by accident, whatever its layer.
+    locked: bool = False
 
 
 class MapNameStyle(NameLook):
@@ -611,6 +615,8 @@ class MapRoute(GameStateModel):
     kind: RouteKind = "road"
     points: list[list[float]] = Field(default_factory=list)
     stretches: list[RouteStretch] = Field(default_factory=list)
+    # Kept from being reshaped by accident, whatever its layer.
+    locked: bool = False
 
 
 class MapFrame(GameStateModel):
@@ -692,6 +698,8 @@ class WorldMap(Record):
     trail_players: bool = False
     # Where the party is on this map, placed by hand or by a journey along a road.
     party: PartySpot | None = None
+    # Nothing on it is dragged or reshaped, whatever its layers (documentation/MAPS.md §7).
+    locked: bool = False
 
 
 SoundKind = Literal["effect", "ambience", "music"]

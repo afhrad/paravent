@@ -471,7 +471,7 @@ def _adventure_form(
             error=error,
             notice_text=notice_text,
             characters=[
-                (pc.id, pc.name or "?")
+                (pc.id, pc.name or page.t("play.unnamed"))
                 for pc in registry.characters.in_world(adv.world_id)
                 if pc.total_level > 0
             ],

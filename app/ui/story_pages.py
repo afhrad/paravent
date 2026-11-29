@@ -57,7 +57,7 @@ def story_page(
 ) -> Element:
     """The character's story, newest moments first."""
     t = page.t
-    name = pc.name or "?"
+    name = pc.name or t("play.unnamed")
     gm = page.identity is not None and page.identity.is_gamemaster
     return app_shell(
         page,

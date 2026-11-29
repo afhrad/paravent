@@ -123,11 +123,11 @@ def prepare_page(
     t = page.t
     return app_shell(
         page,
-        t("prepare.page_title", name=pc.name or "?"),
+        t("prepare.page_title", name=pc.name or t("play.unnamed")),
         div(class_="cg-page")[
             div(class_="cg-head")[
                 span(class_="eyebrow")[t("prepare.eyebrow")],
-                h1[pc.name or "?"],
+                h1[pc.name or t("play.unnamed")],
                 p(class_="muted")[t("prepare.intro")],
             ],
             prepare_form(page, pc, prep, planner, flash=flash),

@@ -456,9 +456,9 @@ def journal_button(page: Page) -> Element:
     """The journal in a player's top bar, for a phone page without the bottom bar (the
     sheet): what the gamemaster sent is one tap away, its unread count on it."""
     label = page.t("nav.journal")
-    return a(
-        href=JOURNAL, class_="btn btn-ghost shell-journal", aria_label=label, title=label
-    )[icon("mail", "md"), _journal_badge(page, JOURNAL)]
+    return a(href=JOURNAL, class_="btn btn-ghost shell-journal", aria_label=label, title=label)[
+        icon("mail", "md"), _journal_badge(page, JOURNAL)
+    ]
 
 
 def _player_bar(page: Page) -> Element:
@@ -470,7 +470,7 @@ def _player_bar(page: Page) -> Element:
         [
             a(
                 href=nav_href(item, path, page.nav_memory),
-                aria_current="page" if item.contains(path) else None,
+                aria_current="page" if item.lit(path) else None,
             )[icon(item.icon, "lg"), span[t(item.key)], _journal_badge(page, item.href)]
             for item in NAV[Role.PLAYER]
         ]
@@ -490,17 +490,20 @@ def _nav(page: Page, role: Role) -> Element:
         return a(
             href=nav_href(item, path, page.nav_memory),
             class_=cls,
-            aria_current="page" if item.contains(path) else None,
+            aria_current="page" if item.lit(path) else None,
             title=t(item.key),
         )[icon(item.icon), span[t(item.key)], _journal_badge(page, item.href)]
 
     gm = role == Role.GAMEMASTER
-    inside_more = any(item.contains(path) for item in items if item.rank)
+    # The rank of the current section, if it is one More may hold: More lights only
+    # at the widths where that rank sits in it, never beside the same section lit.
+    inside_more = next((item.rank for item in items if item.rank and item.lit(path)), 0)
     return nav(class_="shell-nav", aria_label=t("nav.label"))[
         [link(item, f"nav-r{item.rank}") if gm else link(item, "") for item in items],
         details(class_="nav-more")[
             summary(
-                class_="nav-more-button" + (" is-current" if inside_more else ""),
+                class_="nav-more-button"
+                + (f" is-current cur-r{inside_more}" if inside_more else ""),
                 title=t("nav.more"),
             )[icon("ellipsis"), span[t("nav.more")]],
             div(class_="usermenu-panel nav-more-panel")[

@@ -14,6 +14,7 @@ from PIL import Image
 from app.config import Settings
 from app.main import create_app
 from app.models.gamestate import Role
+from app.services import media
 from app.services.title_images import TitleImageError
 from app.services.tokens import OWN_KINDS, PICTURE_KINDS
 from app.services.worlds import WorldInput
@@ -125,3 +126,23 @@ async def test_pictures_are_changed_only_in_an_edit_mode(
     page = (await gm.get(f"/gm/treasure/{hoard.id}")).text
     side = page.split('class="tr-side"', 1)[1]
     assert f'action="/tokens/treasure/{hoard.id}"' in side
+
+
+async def test_a_world_picture_chosen_from_deeper_down_is_served(
+    gm: AsyncClient, registry: StoreRegistry
+) -> None:
+    world = registry.worlds.create(WorldInput(name="Grey Reed"))
+    adventure = registry.adventures.create(world.id, "Fog on the River")
+    landing = registry.locations.create("Landing", f"a:{adventure.id}", world.id)
+    prose = registry.gamestate.prose
+    in_world = media.store_upload(prose, world.id, "reed.png", _png())
+    seen = media.seen_from(prose, adventure.id, in_world)
+    assert seen is not None and seen.startswith("../")  # as the place's folder writes it
+    sent = await gm.post(f"/gm/title-image/place/{landing.id}", data={"path": seen, "next": "/gm"})
+    assert "title_error" not in sent.headers["location"]
+    page = (await gm.get(f"/gm/places/{landing.id}")).text
+    src = page.split('class="cover" src="', 1)[1].split('"', 1)[0]
+    # The browser would fold a "/../" away; the step is kept, and served.
+    assert "/../" not in src and "..%2F" in src
+    got = await gm.get(src)
+    assert got.status_code == 200 and got.headers["content-type"] == "image/png"

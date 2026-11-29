@@ -78,7 +78,16 @@ def media_url(record_id: str, relative: str) -> str:
     """Where the browser fetches an image a record names (``app/routes/media.py``); a
     spec with effects (``media/x.jpg|torn``) asks for its rendering."""
     path, effects = image_effects.split(relative)
-    return image_effects.with_effects(f"{MEDIA_URL}/{record_id}/{path}", effects)
+    return image_effects.with_effects(f"{MEDIA_URL}/{record_id}/{_kept_up(path)}", effects)
+
+
+def _kept_up(path: str) -> str:
+    """A path with its ``..`` steps kept from the browser, which would fold
+    ``/media/<id>/../media/x.jpg`` into ``/media/media/x.jpg``: each ``..`` is joined to
+    what follows by an escaped slash (``..%2Fmedia/x.jpg``), which the server reads back
+    as ``../media/x.jpg``."""
+    *steps, last = path.split("/")
+    return "".join(step + ("%2F" if step == ".." else "/") for step in steps) + last
 
 
 def character_url(character_id: str) -> str:

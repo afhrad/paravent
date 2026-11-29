@@ -501,7 +501,7 @@ def _bastion(
         bastion_page(
             page,
             character_id=character.id,
-            character_name=character.name or "?",
+            character_name=character.name or page.t("play.unnamed"),
             level=level,
             world_id=character.world_id,
             bastion=bastion,
@@ -711,7 +711,7 @@ async def change_bastion(
             service.defenders(
                 character_id,
                 change,
-                character.name or "?",
+                character.name or page.t("play.unnamed"),
                 user.username,
                 user.display_name or user.username,
                 character.world_id,
@@ -760,7 +760,7 @@ async def change_bastion(
             user = identity.user
             service.answer(
                 character_id,
-                character.name or "?",
+                character.name or page.t("play.unnamed"),
                 character.world_id,
                 form.get("accept") == "1",
                 str(form.get("value", "")),
@@ -775,7 +775,7 @@ async def change_bastion(
             user = identity.user
             service.turn(
                 character_id,
-                character.name or "?",
+                character.name or page.t("play.unnamed"),
                 character.world_id,
                 user.username,
                 user.display_name or user.username,
@@ -817,7 +817,7 @@ def _shop(
         shop_page(
             page,
             character_id=character.id,
-            character_name=character.name or "?",
+            character_name=character.name or page.t("play.unnamed"),
             world_id=character.world_id,
             shop=shop,
             purse=character.currency,
@@ -996,7 +996,7 @@ def _downtime(
         downtime_page(
             page,
             character_id=character.id,
-            character_name=character.name or "?",
+            character_name=character.name or page.t("play.unnamed"),
             downtime=registry.downtime.of(character.id),
             start=start,
             contacts=registry.contacts.of(character.id),
@@ -1161,7 +1161,7 @@ def _followers(
         followers_page(
             page,
             character_id=character.id,
-            character_name=character.name or "?",
+            character_name=character.name or page.t("play.unnamed"),
             world_id=character.world_id,
             followers=held,
             wages=registry.wages(character.world_id),

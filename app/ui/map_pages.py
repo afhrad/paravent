@@ -366,6 +366,12 @@ def _words(page: Page, style: MapStyle | None = None) -> str:
             "fonts": {k: [t(f"atlas.style.font.{k}"), css] for k, css in FONTS.items()},
             "remove_label": t("atlas.label.remove"),
             "locked": t("atlas.layer.locked_note"),
+            "lock_item": t("atlas.item.lock"),
+            "unlock_item": t("atlas.item.unlock"),
+            "item_locked": t("atlas.item.locked"),
+            "lock_icon": str(icon("lock", "sm")),
+            "map_lock": t("atlas.map_lock.lock"),
+            "map_unlock": t("atlas.map_lock.unlock"),
             "route_place": t("atlas.route.tap"),
             "route_kinds": {k: t(f"atlas.route.kind.{k or 'country'}") for k in ROUTE_KINDS},
             "terrains": {n: t(f"travel.terrain.{n.lower()}") for n in TERRAINS},
@@ -626,6 +632,9 @@ class PinView:
     note: str = ""
     # The larger picture the hover card shows: the portrait or token, else the kind's.
     picture: str = ""
+    locked: bool = False
+    # A wide picture above the hover card's name: a title image, portrait, cover or map.
+    image: str = ""
 
 
 @dataclass(frozen=True)
@@ -671,6 +680,7 @@ class LabelView:
     angle: float
     curve: float = 0
     look: dict[str, Any] | None = None  # its own look (ui.map_styles.look_json)
+    locked: bool = False
 
 
 @dataclass(frozen=True)
@@ -686,6 +696,7 @@ class RouteView:
     stretches: list[dict[str, Any]]
     miles: float | None
     stops: list[dict[str, Any]]
+    locked: bool = False
 
 
 @dataclass(frozen=True)
@@ -918,6 +929,7 @@ def _find_field(page: Page) -> Element:
     script searches what the viewer holds and centres on the one chosen."""
     t = page.t
     return div(class_="map-find", data_map_find="")[
+        span(class_="map-find-icon", aria_hidden="true")[icon("search", "sm")],
         input_el(
             type="search",
             class_="map-find-input",
@@ -1481,6 +1493,23 @@ def _frames_json(frames: Sequence[FrameView]) -> str:
     return json.dumps([vars(f) for f in frames], ensure_ascii=False)
 
 
+def _tool(page: Page, tool: str, glyph: str, key: str) -> Element:
+    """A toolbar button that switches one of the map's tools on and off."""
+    return button(
+        type="button", class_="btn btn-sm btn-ghost", data_map_tool=tool, aria_pressed="false"
+    )[icon(glyph, "sm"), span[page.t(key)]]
+
+
+def _canvas(stage: Element, *over: Element) -> Element:
+    """The map with what its tools say laid over its foot, a chip that is gone while empty,
+    and what floats ``over`` its top (the bar of a road being drawn)."""
+    return div(class_="map-canvas")[
+        stage,
+        over,
+        span(class_="map-readout", aria_live="polite", data_map_readout=""),
+    ]
+
+
 def map_page(
     page: Page,
     found: WorldMap,
@@ -1520,6 +1549,7 @@ def map_page(
         data_image=None if tiled else image,
         data_base=url,
         data_player="1" if player else None,
+        data_locked="1" if found.locked and not player else None,
         data_feet=f"{scale.feet_per_px:.8g}" if scale is not None else "",
         data_long="1" if is_long(found) else "",
         data_metric="1" if page.u.metric else "",
@@ -1556,24 +1586,21 @@ def map_page(
                             adventure.name if adventure is not None else t("atlas.world_map")
                         ],
                         _path(page, around.path, player=True),
-                        h1[found.name],
-                        scale_badge(page, found),
+                        div(class_="map-title")[h1[found.name], scale_badge(page, found)],
                     ],
                 ],
                 div(class_="map-toolbar", role="toolbar", aria_label=t("atlas.tools"))[
-                    button(
-                        type="button",
-                        class_="btn btn-sm",
-                        data_map_tool="ruler",
-                        aria_pressed="false",
-                    )[icon("ruler", "sm"), span[t("atlas.ruler.button")]]
-                    if scale is not None
-                    else None,
+                    div(class_="map-tools")[
+                        div(class_="map-tool-group")[
+                            _tool(page, "ruler", "ruler", "atlas.ruler.button")
+                        ]
+                        if scale is not None
+                        else None,
+                    ],
                     _find_field(page) if ready else None,
-                    span(class_="map-readout muted", aria_live="polite", data_map_readout=""),
                 ],
                 div(class_="map-body")[
-                    stage if ready else tiling_panel(page, found, job, player=True),
+                    _canvas(stage) if ready else tiling_panel(page, found, job, player=True),
                     _player_layer_panel(page, around.layers, around.grid, around.trail)
                     if ready and (around.layers or around.grid)
                     else None,
@@ -1597,8 +1624,7 @@ def map_page(
                         adventure.name if adventure is not None else t("atlas.world_map")
                     ],
                     _path(page, around.path),
-                    h1[found.name],
-                    scale_badge(page, found),
+                    div(class_="map-title")[h1[found.name], scale_badge(page, found)],
                     _disagree(page, found, around.disagree),
                 ],
                 div(class_="map-head-actions")[
@@ -1627,60 +1653,83 @@ def map_page(
                 ],
             ],
             div(class_="map-toolbar", role="toolbar", aria_label=t("atlas.tools"))[
-                button(
-                    type="button",
-                    class_="btn btn-sm",
-                    data_map_tool="ruler",
-                    aria_pressed="false",
-                    disabled=scale is None,
-                    title=None if scale is not None else t("atlas.ruler.needs_scale"),
-                )[icon("ruler", "sm"), span[t("atlas.ruler.button")]],
-                button(
-                    type="button", class_="btn btn-sm", data_map_tool="pin", aria_pressed="false"
-                )[icon("map-pin", "sm"), span[t("atlas.pin.button")]],
-                button(
-                    type="button", class_="btn btn-sm", data_map_tool="label", aria_pressed="false"
-                )[icon("pen-line", "sm"), span[t("atlas.label.button")]],
-                button(
-                    type="button", class_="btn btn-sm", data_map_tool="route", aria_pressed="false"
-                )[icon("footprints", "sm"), span[t("atlas.route.button")]],
-                button(
-                    type="button", class_="btn btn-sm", data_map_tool="party", aria_pressed="false"
-                )[icon("users", "sm"), span[t("atlas.party.button")]],
-                button(type="button", class_="btn btn-sm btn-ghost", data_map_tool="frame")[
-                    icon("map", "sm"), span[t("atlas.frame.button")]
-                ]
-                if around.framable
-                else None,
-                a(href="?tool=scale", class_="btn btn-sm btn-ghost", data_dialog="tool-scale")[
-                    icon("scaling", "sm"), span[t("atlas.scale.button")]
+                div(class_="map-tools")[
+                    div(class_="map-tool-group")[
+                        button(
+                            type="button",
+                            class_="btn btn-sm btn-ghost",
+                            data_map_tool="ruler",
+                            aria_pressed="false",
+                            disabled=scale is None,
+                            title=None if scale is not None else t("atlas.ruler.needs_scale"),
+                        )[icon("ruler", "sm"), span[t("atlas.ruler.button")]],
+                        _tool(page, "pin", "map-pin", "atlas.pin.button"),
+                        _tool(page, "label", "pen-line", "atlas.label.button"),
+                        _tool(page, "route", "footprints", "atlas.route.button"),
+                        _tool(page, "party", "users", "atlas.party.button"),
+                    ],
+                    div(class_="map-tool-group")[
+                        button(
+                            type="button",
+                            class_="btn btn-sm btn-ghost map-lock",
+                            data_map_lock="",
+                            aria_pressed="true" if found.locked else "false",
+                            title=t("atlas.map_lock.title"),
+                        )[
+                            icon("lock", "sm"),
+                            span[
+                                t(
+                                    "atlas.map_lock.unlock"
+                                    if found.locked
+                                    else "atlas.map_lock.lock"
+                                )
+                            ],
+                        ],
+                        button(
+                            type="button",
+                            class_="btn btn-sm btn-ghost",
+                            data_map_tool="frame",
+                            title=t("atlas.frame.button"),
+                        )[icon("map", "sm"), span[t("atlas.frame.button")]]
+                        if around.framable
+                        else None,
+                        a(
+                            href="?tool=scale",
+                            class_="btn btn-sm btn-ghost",
+                            data_dialog="tool-scale",
+                            title=t("atlas.scale.button"),
+                        )[icon("scaling", "sm"), span[t("atlas.scale.button")]],
+                        a(
+                            href="?tool=grid",
+                            class_="btn btn-sm btn-ghost",
+                            data_dialog="tool-grid",
+                            title=t("atlas.grid.button"),
+                        )[icon("hexagon", "sm"), span[t("atlas.grid.button")]]
+                        if scale is not None
+                        else None,
+                        a(
+                            href="?tool=picture",
+                            class_="btn btn-sm btn-ghost",
+                            data_dialog="tool-picture",
+                            title=t("atlas.picture.button"),
+                            data_picture_open="",
+                        )[icon("image", "sm"), span[t("atlas.picture.button")]]
+                        if ready
+                        else None,
+                        a(
+                            href="?tool=style",
+                            class_="btn btn-sm btn-ghost",
+                            data_dialog="tool-style",
+                            title=t("atlas.style.button"),
+                        )[icon("palette", "sm"), span[t("atlas.style.button")]]
+                        if style is not None
+                        else None,
+                    ],
                 ],
-                a(
-                    href="?tool=picture",
-                    class_="btn btn-sm btn-ghost",
-                    data_dialog="tool-picture",
-                    data_picture_open="",
-                )[icon("image", "sm"), span[t("atlas.picture.button")]]
-                if ready
-                else None,
-                a(href="?tool=style", class_="btn btn-sm btn-ghost", data_dialog="tool-style")[
-                    icon("palette", "sm"), span[t("atlas.style.button")]
-                ]
-                if style is not None
-                else None,
-                a(href="?tool=grid", class_="btn btn-sm btn-ghost", data_dialog="tool-grid")[
-                    icon("hexagon", "sm"), span[t("atlas.grid.button")]
-                ]
-                if scale is not None
-                else None,
                 _find_field(page) if ready else None,
-                span(class_="map-readout muted", aria_live="polite", data_map_readout="")[
-                    t("atlas.ruler.needs_scale") if scale is None else None
-                ],
             ],
-            _route_bar(page),
             div(class_="map-body")[
-                stage if ready else tiling_panel(page, found, job),
+                _canvas(stage, _route_bar(page)) if ready else tiling_panel(page, found, job),
                 _layer_panel(page, found, around.layers, around.grid, around.trail)
                 if ready and around.layers
                 else None,

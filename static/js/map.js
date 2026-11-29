@@ -250,6 +250,9 @@
   }
   function paneOf(id) { return groups[groupOf(id)] ? 'layer-' + groupOf(id) : 'markerPane'; }
   function isLocked(id) { var l = byId[groupOf(id)]; return !!(l && l.locked); }
+  // A pin, name or road stays put when the whole map is locked, its layer, or itself.
+  var mapLocked = el.dataset.locked === '1';
+  function fixed(item) { return mapLocked || !!item.locked || isLocked(item.layer); }
   var loose = L.layerGroup().addTo(map);  // a map without layers yet
   function holder(id) { return groups[groupOf(id)] || loose; }
 
@@ -292,6 +295,33 @@
 
   function shownName(pin) { return pin.label || pin.name; }
 
+  // A card's lock (MAPS.md §7): keeps this one pin, name or road from being dragged or
+  // reshaped, whatever its layer; its other edits stay open.
+  function lockButton(item, what, changed) {
+    var button = node('button', { type: 'button', 'class': 'btn btn-sm btn-ghost map-card-lock' });
+    function show() {
+      button.setAttribute('aria-pressed', item.locked ? 'true' : 'false');
+      button.title = item.locked ? words.item_locked : words.lock_item;
+      button.innerHTML = words.lock_icon;  // the server's own icon markup
+      button.appendChild(node('span', { text: item.locked ? words.unlock_item : words.lock_item }));
+    }
+    show();
+    button.addEventListener('click', function () {
+      var next = !item.locked;
+      post(base + '/' + what + '/' + item.id + '/lock', { locked: next ? '1' : '' }).then(function (r) {
+        if (!r.ok) return;
+        item.locked = next;
+        show();
+        changed();
+      });
+    });
+    return button;
+  }
+  function holdStill(marker, item) {
+    if (!marker.dragging) return;
+    if (fixed(item)) marker.dragging.disable(); else marker.dragging.enable();
+  }
+
   function pinIcon(pin) {
     var name = node('span', { 'class': 'map-pin-name', text: shownName(pin) });
     var holder = node('span', { 'class': 'map-pin-token' });
@@ -329,9 +359,10 @@
     var save = node('button', { type: 'submit', 'class': 'btn btn-sm btn-primary', text: words.save });
     var remove = node('button', { type: 'button', 'class': 'btn btn-sm btn-ghost btn-danger', text: words.remove });
     var layerInput = layers.length > 1 ? layerSelect(pin.layer) : null;
+    var lock = lockButton(pin, 'pins', function () { holdStill(marker, pin); });
     var form = node('form', { 'class': 'map-card-form' }, [
       labelInput, noteInput, layerInput,
-      node('span', { 'class': 'map-card-actions' }, [save, remove])
+      node('span', { 'class': 'map-card-actions' }, [save, lock, remove])
     ]);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -375,7 +406,11 @@
   function pinHover(pin) {
     var picture = node('span', { 'class': 'map-pin-hover-picture' });
     picture.innerHTML = pin.picture || pin.token;  // the server's own markup
-    return node('div', { 'class': 'map-pin-hover' }, [
+    // Its title image, portrait, cover or map above, where it has one.
+    var wide = pin.image ? node('img', { 'class': 'map-pin-hover-image', src: pin.image, alt: '',
+      decoding: 'async' }) : null;
+    return node('div', { 'class': 'map-pin-hover' + (wide ? ' has-image' : '') }, [
+      wide,
       picture,
       node('span', { 'class': 'map-pin-hover-text' }, [
         node('span', { 'class': 'eyebrow', text: (words.kinds || {})[pin.kind] || pin.kind }),
@@ -389,11 +424,12 @@
 
   function addPin(pin) {
     var marker = L.marker(toLatLng(pin.x, pin.y), {
-      icon: pinIcon(pin), draggable: !player && !isLocked(pin.layer), keyboard: true,
+      icon: pinIcon(pin), draggable: !player && !fixed(pin), keyboard: true,
       title: shownName(pin),
       riseOnHover: true, pane: paneOf(pin.layer)
     });
     marker.options.layerId = groupOf(pin.layer);
+    marker.options.item = pin;
     marker.bindPopup(function () { return pinCard(pin, marker); }, { minWidth: 220, maxWidth: 300 });
     // Hovering shows what the pin is: its picture, name, kind and a line of its notes.
     // Not on touch, where a tap opens the card; not while the card is open.
@@ -665,6 +701,7 @@
     var save = node('button', { type: 'submit', 'class': 'btn btn-sm btn-primary', text: words.save });
     var remove = node('button', { type: 'button', 'class': 'btn btn-sm btn-ghost btn-danger',
       text: words.remove_label });
+    var lock = lockButton(label, 'labels', function () { holdStill(marker, label); });
     var form = node('form', { 'class': 'map-card-form' }, [
       text, style,
       node('label', { 'class': 'check-inline map-card-own' }, [own, node('span', { text: words.own_look })]),
@@ -673,7 +710,7 @@
       node('label', { 'class': 'map-card-row map-card-curve' }, [
         node('span', { 'class': 'muted', text: words.curve }), curve, curve.snapList
       ]), layerInput,
-      node('span', { 'class': 'map-card-actions' }, [save, remove])
+      node('span', { 'class': 'map-card-actions' }, [save, lock, remove])
     ]);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -708,10 +745,11 @@
 
   function addLabel(label) {
     var marker = L.marker(toLatLng(label.x, label.y), {
-      icon: labelIcon(label), draggable: !player && !isLocked(label.layer), keyboard: !player,
+      icon: labelIcon(label), draggable: !player && !fixed(label), keyboard: !player,
       title: label.text, pane: paneOf(label.layer), interactive: !player
     });
     marker.options.layerId = groupOf(label.layer);
+    marker.options.item = label;
     if (!player) marker.bindPopup(function () { return labelCard(label, marker); }, { minWidth: 240 });
     passTaps(marker);
     marker.on('dragend', function () {
@@ -945,6 +983,11 @@
     var points = player || isLocked(route.layer) ? null
       : node('button', { type: 'button', 'class': 'btn btn-sm', text: words.edit_points });
     if (points) points.addEventListener('click', function () { map.closePopup(); editPoints(route); });
+    if (points) points.style.display = route.locked || mapLocked ? 'none' : '';
+    var lock = player ? null : lockButton(route, 'routes', function () {
+      if (points) points.style.display = route.locked || mapLocked ? 'none' : '';
+      if (route.locked && editing === route) { pointLayer.clearLayers(); editing = null; }
+    });
     var remove = node('button', { type: 'button', 'class': 'btn btn-sm btn-ghost btn-danger',
       text: words.remove_route });
     remove.addEventListener('click', function () {
@@ -970,7 +1013,7 @@
       node('span', { 'class': 'eyebrow', text: head }),
       route.name ? node('b', { 'class': 'map-card-title', text: route.name }) : null,
       node('span', { 'class': 'map-card-text', text: terrains }),
-      node('p', { 'class': 'map-card-links' }, [travel, points]),
+      node('p', { 'class': 'map-card-links' }, [travel, points, lock]),
       more
     ]);
   }
@@ -1186,12 +1229,30 @@
         if (current) { current.disabled = locked.locked; if (locked.locked) current.checked = false; }
         post(base + '/layers/' + locked.id + '/lock', { locked: locked.locked ? '1' : '' });
         groups[locked.id].eachLayer(function (m) {
-          if (!m.dragging) return;
-          if (locked.locked) m.dragging.disable(); else m.dragging.enable();
+          if (m.options.item) holdStill(m, m.options.item);
         });
       } else if (here) {
         here.form.elements.zoom.value = map.getZoom().toFixed(2);
       }
+    });
+  }
+
+  // The toolbar's lock (MAPS.md §7): nothing on the map drags or reshapes while it is
+  // on, so panning cannot take a pin or a name along; the map itself still pans.
+  var mapLock = document.querySelector('[data-map-lock]');
+  if (mapLock) {
+    mapLock.addEventListener('click', function () {
+      var next = !mapLocked;
+      post(base + '/lock', { locked: next ? '1' : '' }).then(function (r) {
+        if (!r.ok) return;
+        mapLocked = next;
+        mapLock.setAttribute('aria-pressed', next ? 'true' : 'false');
+        mapLock.querySelector('span').textContent = next ? words.map_unlock : words.map_lock;
+        Object.keys(groups).forEach(function (id) {
+          groups[id].eachLayer(function (m) { if (m.options.item) holdStill(m, m.options.item); });
+        });
+        if (next && editing) { pointLayer.clearLayers(); editing = null; }
+      });
     });
   }
 
