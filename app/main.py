@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.datastructures import MutableHeaders
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.routing import Route
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -311,6 +312,20 @@ class ContentPolicyMiddleware:
         await self.app(scope, receive, send_with_policy)
 
 
+class VersionedStatic(StaticFiles):
+    """The static files; one asked for with its version (``?v=``, layout ``asset``) is
+    kept by the browser for a year, as a changed file gets a new address. Without one, the
+    browser asks again each time."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        versioned = b"v=" in scope.get("query_string", b"")
+        response.headers["Cache-Control"] = (
+            "public, max-age=31536000, immutable" if versioned else "no-cache"
+        )
+        return response
+
+
 def create_app() -> FastAPI:
     """Build the application. A factory, so tests can construct isolated instances."""
     app = FastAPI(
@@ -320,10 +335,13 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    app.mount("/static", VersionedStatic(directory=STATIC_DIR), name="static")
     mount_mcp(app)
     app.add_middleware(NavMemoryMiddleware)
     app.add_middleware(ContentPolicyMiddleware)
+    # Pages and assets travel compressed (a page of 130 KB is some 20 on the wire, the
+    # stylesheet 256 KB some 40); the live event streams are left as they are.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     # Icons browsers and iOS ask for at the root, whatever the page says; public, like
     # the login page, so a home-screen icon appears before anyone has logged in.

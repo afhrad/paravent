@@ -422,9 +422,11 @@
       button.type = 'button';
       button.className = 'btn btn-sm btn-ghost editor-tool';
       button.title = (said[key] || key) + (shortcut ? ' (' + (mac ? '⌘' : 'Ctrl+') + shortcut + ')' : '');
-      button.setAttribute('aria-label', said[key] || key);
       if (shortcut) button.setAttribute('aria-keyshortcuts', (mac ? 'Meta+' : 'Control+') + shortcut);
-      button.innerHTML = inner;
+      // The glyph is for the eye ("1.", "B"); the button's name is the words beside it,
+      // out of sight.
+      button.innerHTML = '<span aria-hidden="true">' + inner + '</span><span class="sr-only"></span>';
+      button.lastChild.textContent = said[key] || key;
       // The editor keeps its selection while a button is pressed.
       button.addEventListener('mousedown', function (e) { e.preventDefault(); });
       button.addEventListener('click', act);

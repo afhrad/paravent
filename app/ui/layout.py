@@ -457,8 +457,11 @@ def journal_button(page: Page) -> Element:
     """The journal in a player's top bar, for a phone page without the bottom bar (the
     sheet): what the gamemaster sent is one tap away, its unread count on it."""
     label = page.t("nav.journal")
-    return a(href=JOURNAL, class_="btn btn-ghost shell-journal", aria_label=label, title=label)[
-        icon("mail", "md"), _journal_badge(page, JOURNAL)
+    # Named by its word, out of sight; the count on it is for the eye.
+    return a(href=JOURNAL, class_="btn btn-ghost shell-journal", title=label)[
+        icon("mail", "md"),
+        span(class_="sr-only")[label],
+        span(aria_hidden="true")[_journal_badge(page, JOURNAL)],
     ]
 
 
@@ -565,6 +568,8 @@ def app_shell(
         page,
         page_title,
         div(class_=f"shell {role_class}-shell" + (" with-player-bar" if bar else ""))[
+            # The first stop of the keyboard: past the bar, straight to the page.
+            a(href="#main", class_="skip-link")[t("nav.skip")],
             header(class_=f"topbar shell-bar {role_class}")[
                 span(class_="sr-only")[t(ROLE_KEY[user.role])],
                 # On a phone, where it shows: the logo alone, to leave the row room.

@@ -15,6 +15,7 @@
   "role.player": "Player",
 
   "nav.label": "Main",
+  "nav.skip": "Skip to the page",
   "nav.table": "Table",
   "nav.players": "Players",
   "nav.characters": "Characters",
@@ -1355,7 +1356,6 @@
   "notfound.no_corpus": "No 5eTools data yet",
   "notfound.no_corpus_lede": "Paravent ships no rules content. Point PARAVENT_REFERENCE_DIR at a corpus in the 5eTools format, and rulebooks, creatures and spells appear here.",
 
-  "search.open": "Search the reference (Ctrl+K)",
   "search.title": "Search",
   "search.label": "Search spells, creatures, items and rules",
   "search.placeholder": "Search…",

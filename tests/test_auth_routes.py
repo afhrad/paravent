@@ -352,3 +352,15 @@ async def test_the_version_is_on_screen(tmp_path: Path) -> None:
         assert f"Paravent {__version__}" in (await ac.get("/login")).text
         await ac.post("/login", data={"username": "dm", "password": "correct horse battery"})
         assert f"Paravent {__version__}" in (await ac.get("/gm")).text  # the user menu
+
+
+class TestDelivery:
+    async def test_pages_travel_compressed_and_assets_are_kept(self, client: AsyncClient) -> None:
+        page = await client.get("/setup", headers={"Accept-Encoding": "gzip"})
+        assert page.headers.get("content-encoding") == "gzip"
+        # A versioned asset is kept for a year; one asked for without a version, checked.
+        kept = await client.get("/static/css/app.css?v=1")
+        assert kept.headers["cache-control"] == "public, max-age=31536000, immutable"
+        asked = await client.get("/static/css/app.css")
+        assert asked.headers["cache-control"] == "no-cache"
+        assert "?v=" in page.text  # the pages ask for their assets by version

@@ -157,6 +157,10 @@ html{ scroll-padding-top:calc(var(--bar-h, 64px) + 8px); }
   position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
   clip:rect(0 0 0 0); white-space:nowrap; border:0;
 }
+/* Out of sight until the keyboard reaches it, then above the bar. */
+.skip-link{ position:absolute; left:12px; top:-60px; z-index:100; padding:8px 14px; border-radius:var(--r-sm);
+  background:var(--accent-solid); color:var(--on-accent); font-family:var(--font-ui); font-weight:600; text-decoration:none; }
+.skip-link:focus{ top:10px; }
 .shell-spacer{ flex:1; }
 .shell-main{ flex:1; width:100%; max-width:calc(var(--w-page) + 32px); margin:0 auto; padding:28px 16px 48px; }
 .shell-main.shell-read{ max-width:calc(var(--w-read) + 32px); }
@@ -712,7 +716,9 @@ a.ext{ color:var(--accent-text); }
    user menu its avatar, so the bar stays one row in either language. */
 @media (max-width: 1023px){
   .shell-search{ flex:0 0 auto; min-height:40px; min-width:40px; padding:0 11px; justify-content:center; }
-  .shell-search .search-label, .shell-search .search-kbd{ display:none; }
+  .shell-search .search-kbd{ display:none; }
+  /* Out of sight, still its name for a screen reader. */
+  .shell-search .search-label{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 }
 @media (max-width: 1279px){ .usermenu-name{ display:none; } }
 @media (min-width: 761px) and (max-width: 1023px){
@@ -1290,8 +1296,13 @@ h2.book-heading{ font-size:var(--fs-h2); } h3.book-heading{ font-size:var(--fs-l
 button.pill.cb-side-switch{ font:inherit; font-size:var(--fs-meta); cursor:pointer; gap:4px; }
 button.pill.cb-side-switch:hover{ border-color:currentColor; }
 .pill.cb-dead{ background:var(--text); color:var(--surface); border-color:var(--text); font-weight:600; gap:4px; }
-.combatant.is-dead{ opacity:.55; }
-.combatant.is-dead .cb-name b{ text-decoration:line-through; }
+/* Down or dead: a grey token, the name muted (struck through when dead) and the chip
+   that says so; the row keeps full strength (components.css fades a downed one), so
+   every word and button in it stays readable. */
+.combatant.is-down{ opacity:1; }
+.combatant.is-down .tok{ filter:grayscale(1); opacity:.6; }
+.combatant.is-down .cb-name b{ color:var(--text-2); }
+.combatant.is-dead .cb-name b{ text-decoration:line-through; color:var(--text-2); }
 
 /* Damage, healing, temp HP and the row menu: one compact line under the row's body.
    Never wraps; 36px targets with a mouse, 44px wherever the pointer is a finger. */
@@ -2515,7 +2526,7 @@ details.panel:not([open]){ gap:0; }
 .editor-panes.is-wide{ grid-template-columns:minmax(0,1fr); }
 .editor-panes.is-wide .preview-pane{ display:none; }
 .insert-ref{ display:inline-flex; align-items:center; gap:6px; }
-.editor-tools .insert-ref-label{ display:none; }
+.editor-tools .insert-ref-label{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 .editor-tools .insert-ref{ padding-inline:8px; }
 
 /* A character's card in a chapter ({@character} alone on its line), one column wide */
@@ -3849,10 +3860,14 @@ details.pick > summary::-webkit-details-marker{ display:none; }
 
 /* Find on the map (documentation/MAPS.md §6): a field in the toolbar, matches beneath. */
 .map-find{ position:relative; flex:none; }
+/* A toolbar with no tool (a player's map without a scale): the finder fills it. */
+.map-tools:empty{ display:none; }
+.map-toolbar:not(:has(.map-tool-group)) .map-find{ flex:1; }
+.map-toolbar:not(:has(.map-tool-group)) .map-find-input{ width:100%; }
 .map-find-icon{ position:absolute; left:9px; top:50%; transform:translateY(-50%); display:inline-flex; color:var(--text-3); pointer-events:none; }
 .map-find-input{ width:14rem; max-width:100%; min-height:32px; padding-left:30px; font-size:var(--fs-small); border-radius:var(--r-sm); }
 /* Narrower, the map's own settings keep their icons; each says its name as a title. */
-@media (max-width: 1199px){ .map-tool-group + .map-tool-group .btn > span{ display:none; } .map-tool-group + .map-tool-group .btn{ padding:4px 8px; } }
+@media (max-width: 1199px){ .map-tool-group + .map-tool-group .btn > span{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } .map-tool-group + .map-tool-group .btn{ padding:4px 8px; } }
 .map-stage .leaflet-popup-content-wrapper{ border:1px solid var(--border); box-shadow:var(--shadow-lg); }
 @media (max-width: 640px){
   .map-toolbar{ flex-wrap:wrap; }

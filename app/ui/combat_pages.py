@@ -805,6 +805,7 @@ def combatant_row(page: Page, view: CombatView, turn: TurnView, row: Row, sel: s
                     value="damage",
                     class_="btn btn-sm btn-dmg",
                     title=t("sheet.damage"),
+                    aria_label=t("sheet.damage"),
                 )["−"],
                 button(
                     type="submit",
@@ -812,6 +813,7 @@ def combatant_row(page: Page, view: CombatView, turn: TurnView, row: Row, sel: s
                     value="heal",
                     class_="btn btn-sm btn-heal",
                     title=t("sheet.heal"),
+                    aria_label=t("sheet.heal"),
                 )["+"],
                 button(
                     type="submit",
@@ -819,6 +821,7 @@ def combatant_row(page: Page, view: CombatView, turn: TurnView, row: Row, sel: s
                     value="temp",
                     class_="btn btn-sm cb-temp-btn",
                     title=t("sheet.temp"),
+                    aria_label=t("sheet.temp"),
                 )[t("combat.temp_short")],
                 cls="cb-form cb-amount",
             ),

@@ -15,28 +15,18 @@ Nothing agreed is waiting; see the proposals below.
 Paused 2026-11-22 while the user playtests; their findings come first.
 
 Proposed 2026-11-29 after the UI audit, built 2026-11-29 and 2026-11-30 (PROGRESS.md).
-One piece left: the tracker's damage form keeps its own, larger design; the sheet and the
-party cards share one hit point form.
-
-Proposed 2026-11-30, with the audit's list done:
-
-1. **The other themes and dark mode (S–M).** The audit and every check since ran in the
-   Tome theme, light mode. One crawl of all screens in the Paravent theme and in dark mode
-   each: the type tokens, chips, hit point colours, the destructive button, the tiles.
-2. **Fresh website screenshots (S).** paravent.org still shows the old layout (narrow
-   columns, old headers, the old map toolbar): `website/shots.py`, then the build.
-3. **An accessibility pass (M).** Keyboard order and focus rings, contrast of the muted
-   text and the label size, names on icon-only buttons (the map toolbar below 1200 px,
-   More), screen-reader names in the tracker and the sheet.
-4. **The tracker's damage form (S).** The last design the audit left: in line with the
-   sheet's and party cards' hit point form, larger for the fight.
-5. **A performance look (S–M).** `app.css` is ~4,000 lines and reference pages are heavy:
-   page weight and render time of the largest screens, trimmed where it pays.
+Nothing of it is left open.
 
 Not chosen 2026-11-27: **explored hexes** (marking hexes of a grid explored, the players
 seeing only those clear). The user said to ignore it.
 
 ## Known compromises
+
+- **Accessibility, left after the axe pass of 2026-11-30:** the sheet's spell rows put
+  their Cast and dice buttons inside the row's summary (nested controls); moving them out
+  means laying a button group of varying width over a row that wraps on a phone. And some
+  Markdown texts (help, chapters) skip a heading level; that is the text's, not the
+  frame's. The glossary's first page after a start ranks the linked names once (~2 s).
 
 - **The month's Claude budget can be overshot** by the requests already in flight: it is
   asked before each, and a run sends up to four drafting and three suggestion batches at

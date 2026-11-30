@@ -15,6 +15,7 @@
   "role.player": "Spieler",
 
   "nav.label": "Hauptnavigation",
+  "nav.skip": "Zum Inhalt springen",
   "nav.table": "Spieltisch",
   "nav.players": "Spieler",
   "nav.characters": "Charaktere",
@@ -1355,7 +1356,6 @@
   "notfound.no_corpus": "Noch keine 5eTools-Daten",
   "notfound.no_corpus_lede": "Paravent bringt keine Regelinhalte mit. Zeige PARAVENT_REFERENCE_DIR auf ein Korpus im 5eTools-Format, dann erscheinen hier Regelbücher, Kreaturen und Zauber.",
 
-  "search.open": "Im Nachschlagewerk suchen (Strg+K)",
   "search.title": "Suche",
   "search.label": "Zauber, Kreaturen, Gegenstände und Regeln durchsuchen",
   "search.placeholder": "Suchen…",

@@ -306,6 +306,7 @@ def results(
             body.append(
                 a(
                     class_="res-more",
+                    role="option",
                     href=search_url(
                         result.query,
                         group=group.key,
@@ -318,7 +319,7 @@ def results(
             )
     if result.query and result.outside:
         body.append(
-            p(class_="res-outside")[
+            p(class_="res-outside", role="presentation")[
                 t("search.outside", count=result.outside),
                 " ",
                 a(
@@ -330,12 +331,13 @@ def results(
                         base=target.action,
                     ),
                     data_all="1",
+                    role="option",
                 )[t("search.all_books")],
             ]
         )
     elif result.query and result.all_books and result.restricted:
         body.append(
-            p(class_="res-outside")[
+            p(class_="res-outside", role="presentation")[
                 t("search.everything"),
                 " ",
                 a(
@@ -343,14 +345,17 @@ def results(
                         result.query, group=result.group, world_id=world_id, base=target.action
                     ),
                     data_all="0",
+                    role="option",
                 )[t("search.world_books")],
             ]
         )
+    # A list of choices only while it holds some: an empty listbox is a broken one. Its
+    # headings are presentation; "show all" and the way to the other books are choices too.
     return div(
         id=target.dom_id,
         class_="results",
-        role="listbox",
-        aria_label=t("search.results"),
+        role="listbox" if index else None,
+        aria_label=t("search.results") if index else None,
         data_count=str(index),
     )[body]
 
@@ -456,12 +461,13 @@ def search_trigger(page: Page) -> Element:
         class_="search shell-search",
         href="/search",
         data_palette_open="",
-        aria_label=t("search.open"),
+        # Named by what it shows ("Search…", hidden from sight on a narrow screen, not from
+        # a screen reader); the shortcut is said by aria-keyshortcuts.
         aria_keyshortcuts="Control+K Meta+K",
     )[
         icon("search"),
         span(class_="search-label")[t("search.placeholder")],
-        span(class_="kbd search-kbd")["⌘K"],
+        span(class_="kbd search-kbd", aria_hidden="true")["⌘K"],
     ]
 
 

@@ -111,7 +111,25 @@ async def test_a_long_chapter_pages_from_its_head_and_its_foot(
 ) -> None:
     ac, _registry, _lyra = table
     chapter = (await ac.get("/books/PHB/11")).text
-    navs = re.findall(r'<nav class="(chapter-nav[^"]*)"', chapter)
-    assert navs == ["chapter-nav chapter-nav-head", "chapter-nav"]
+    # The way at the foot is the page's chapter navigation; the copy at its head is
+    # the same links again, not a second landmark.
+    assert re.findall(r'<nav class="(chapter-nav[^"]*)"', chapter) == ["chapter-nav"]
+    assert '<div class="chapter-nav chapter-nav-head">' in chapter
     assert "toc-letter" in chapter
     assert "entry-list-columns" in chapter
+
+
+@requires_corpus
+async def test_the_keyboard_and_a_screen_reader_find_their_way(
+    table: tuple[AsyncClient, StoreRegistry, str],
+) -> None:
+    ac, _registry, _lyra = table
+    page = (await ac.get("/gm")).text
+    # The first stop skips the bar; the log is named by its word, its count hidden.
+    assert page.index('class="skip-link"') < page.index('class="topbar')
+    assert 'href="#main"' in page and 'id="main"' in page
+    log = page[page.index('class="btn btn-ghost shell-log"') :][:600]
+    assert '<span class="sr-only">Log</span>' in log and 'aria-hidden="true"' in log
+    # An empty result list is no listbox.
+    empty = (await ac.get("/search")).text
+    assert 'id="palette-results" class="results" role="listbox"' not in empty

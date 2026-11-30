@@ -231,6 +231,9 @@ class LinkCounts:
         self._pattern = re.compile(r"\{@(" + "|".join(map(re.escape, tags)) + r") ([^}|]+)")
         self._for: Any = None
         self._counts: Counter[tuple[str, str]] = Counter()
+        # The counted names, most links first, each with its entry's English name (None
+        # when the books hold no such entry): looked up once, not on every page.
+        self._ranked: list[tuple[str, str | None, int]] = []
 
     def counts(self) -> Counter[tuple[str, str]]:
         """(category, lower-case name) → links, recomputed after a corpus reload."""
@@ -243,7 +246,18 @@ class LinkCounts:
                     for tag, name in self._pattern.findall(text):
                         counts[(self._tags[tag][0], name.strip().lower())] += 1
             self._counts, self._for = counts, loaded
+            self._ranked = []
         return self._counts
+
+    def _ranking(self) -> list[tuple[str, str | None, int]]:
+        counts = self.counts()
+        if not self._ranked and counts:
+            ranked: list[tuple[str, str | None, int]] = []
+            for (cat, name), links in counts.most_common():
+                entry = self._compendium.find(cat, name)
+                ranked.append((cat, str(getattr(entry, "name", name)) if entry else None, links))
+            self._ranked = ranked
+        return self._ranked
 
     def wanted(
         self,
@@ -254,13 +268,9 @@ class LinkCounts:
     ) -> list[Wanted]:
         """The most-linked entries ``named`` has no name for, most links first."""
         out: list[Wanted] = []
-        for (cat, name), links in self.counts().most_common():
-            if category and cat != category:
+        for cat, english, links in self._ranking():
+            if english is None or (category and cat != category):
                 continue
-            entry = self._compendium.find(cat, name)
-            if entry is None:
-                continue
-            english = str(getattr(entry, "name", name))
             if named(cat, english):
                 continue
             out.append(Wanted(cat, english, links))

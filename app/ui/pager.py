@@ -21,7 +21,13 @@ def pager(
     """``previous`` and ``following`` are ``(address, title)``; ``beside_next`` stands by
     the next one (a planned chapter's Start); ``head`` is the compact copy above the text."""
     t = page.t
-    return nav(class_="chapter-nav" + (" chapter-nav-head" if head else ""), aria_label=label)[
+    # The copy above the text is the same way again, not a second landmark of its own.
+    frame = (
+        div(class_="chapter-nav chapter-nav-head")
+        if head
+        else nav(class_="chapter-nav", aria_label=label)
+    )
+    return frame[
         a(href=previous[0], class_="chapter-nav-link", rel="prev")[
             span(class_="eyebrow")[icon("arrow-left", "sm"), t("chapters.previous")],
             span(class_="chapter-nav-title")[previous[1]],

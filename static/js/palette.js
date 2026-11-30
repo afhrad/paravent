@@ -225,10 +225,11 @@
       var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
       var text = dialogEl.dataset.button || 'Insert reference';
       var key = mac ? '⌘K' : 'Ctrl K';
-      // In the editor's toolbar only the icon and the key show; the words are its name.
-      trigger.setAttribute('aria-label', mac ? text : text.replace('⌘K', key));
+      // Named by its words (out of sight in the toolbar); the key is said by
+      // aria-keyshortcuts and hidden from the name.
+      trigger.setAttribute('aria-keyshortcuts', 'Control+K Meta+K');
       trigger.innerHTML = '<svg class="ic ic-sm" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>' +
-        '<span class="insert-ref-label"></span><span class="kbd insert-ref-key"></span>';
+        '<span class="insert-ref-label"></span><span class="kbd insert-ref-key" aria-hidden="true"></span>';
       trigger.querySelector('.insert-ref-label').textContent = text.replace(/\s*\(⌘K\)\s*$/, '');
       trigger.querySelector('.insert-ref-key').textContent = key;
       trigger.title = dialogEl.dataset.buttonTitle || '';

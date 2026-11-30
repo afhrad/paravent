@@ -145,3 +145,9 @@ Fonts, all SIL Open Font License 1.1, chosen as free relatives of the books' fac
 Textures are SVG noise (`feTurbulence`), drawn by the browser: no photographs, nothing
 under someone else's copyright, about 700 bytes each. The books' own fonts and artwork are
 not free to ship and are not used.
+
+> **Checked 2026-11-30** after the UI unification: the screens in Paravent light and dark
+> and Tome light and dark (contact sheets of 36 screens at 1440 and 390 px each), and the
+> contrast of the small text the unification styles — labels, captions, hints, neutral
+> chips, the destructive button — measured against its ground: at least 5.3 : 1 in all
+> four. A theme that sets its own tokens should keep that.

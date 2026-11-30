@@ -1347,6 +1347,27 @@ Status legend: **[x]** done · **[~]** partially done · **[ ]** not started
       layer; its other edits stay open. **Lock map** in the toolbar does it for the whole
       map, so panning never drags a pin or a name; a pin's hover card shows its title
       image, cover or map thumbnail above its token
+- [x] **Accessible, faster, and the site shows it** (2026-11-30): axe-core run over 28
+      screens at desktop and phone width; mended — the top bar's log, journal and search
+      named by their words (the counts hidden from a screen reader), the editor's buttons
+      named by hidden words beside their glyphs, the log's filter links say which is
+      chosen with aria-current, an empty result list is no listbox and its "show all" and
+      book links are choices, the chapter pager at a chapter's head is no second landmark
+      and the sheet's columns no asides, a downed or dead combatant's row keeps full
+      strength (grey token, muted name) so its chips and buttons stay readable, the map
+      toolbar's hidden words stay readable to a screen reader, and a skip link leads past
+      the bar. The tracker's damage form takes the sheet's sizes and the mono face, its −
+      and + named. Pages travel gzipped (a page of 130 KB is 23 on the wire, the
+      stylesheet 256 → 53 KB) and versioned assets are kept for a year; the glossary
+      ranks the linked names once (603 → 71 ms a page). The website's screenshots are
+      taken again from the app as it is now
+- [x] **The themes checked** (2026-11-30, THEMES.md): 36 screens, the gamemaster's and a
+      player's, at desktop and phone width, in Paravent light and dark and Tome dark (Tome
+      light was the audit's): nothing the unification brought breaks in either theme or
+      scheme, and the text of labels, captions, hints, chips, the pager and the
+      destructive button keeps at least 5.3 : 1 against its ground in all four. Found and
+      mended: a player's map without a scale left its finder alone at the toolbar's end;
+      it now fills the bar
 - [x] **Maps reviewed, the party in pictures and for Claude** (2026-11-30, MAPS.md §9,
       §9b, §9c): a review of the map work found no leak in the players' routes, and these
       mended — a picture handed to characters drew pins players may not read (now left

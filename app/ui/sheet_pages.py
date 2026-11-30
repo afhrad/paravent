@@ -32,7 +32,6 @@ from htpy import (
     Element,
     Node,
     a,
-    aside,
     button,
     datalist,
     details,
@@ -525,7 +524,8 @@ def _left(page: Page, sheet: Sheet) -> Element:
         if sheet.spell_save_dc is not None
         else _stat(page, "sheet.proficiency", sheet.proficiency, signed=True)
     )
-    return aside(class_="cs-left")[
+    # The sheet's columns are its body, not asides: one landmark, the page's main.
+    return div(class_="cs-left")[
         div(class_="cs-stats", data_m="stats")[
             _stat(page, "sheet.ac", sheet.armor_class, accent="accent"),
             first,
@@ -2153,7 +2153,7 @@ def _right(page: Page, sheet: Sheet) -> Element:
     ]
     afflictions = sheet_afflictions(page, sheet.character, sheet.clock)
     gifts = sheet_gifts(page, sheet.character)
-    return aside(class_="cs-right")[
+    return div(class_="cs-right")[
         concentration,
         slots,
         resources,

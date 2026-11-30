@@ -193,6 +193,13 @@ Rules:
 >   adventure alike, at a long chapter's head as well as its foot.
 > - **A drop-down in a row** is as wide as its longest choice, wrapping to a line of its
 >   own rather than cutting a choice off.
+> - **For the keyboard and a screen reader** (axe-core, 2026-11-30): a skip link first;
+>   a button showing a glyph or a count is named by words beside it, out of sight
+>   (`.sr-only`), never by an aria-label its visible text is not part of; a link says
+>   where you are with `aria-current`, a button with `aria-pressed`; a list of choices is
+>   a `listbox` only while it holds some; text hidden on a narrow screen is hidden from
+>   sight, not from the reader; a row is never faded as a whole (a downed or dead one
+>   greys its token and mutes its name).
 
 ---
 

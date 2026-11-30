@@ -61,10 +61,15 @@ def log_button(page: Page) -> Element:
     return a(
         href=LOG_URL,
         class_="btn btn-ghost shell-log",
-        aria_label=label,
         title=label,
         aria_haspopup="dialog",
-    )[icon("scroll", "md"), span(class_="log-badge", hidden=True, aria_live="polite")]
+    )[
+        icon("scroll", "md"),
+        span(class_="sr-only")[label],
+        # The count is for the eye; the button's name stays "Log" (a name must hold what
+        # it shows, and a number alone says nothing to a screen reader).
+        span(class_="log-badge", hidden=True, aria_hidden="true"),
+    ]
 
 
 def log_dialog(page: Page, chosen: Filter) -> Element:
@@ -235,7 +240,8 @@ def _filters(page: Page, chosen: Filter, *, gamemaster: bool) -> Element:
                 href=f"{LOG_URL}?{_query(option, **keep)}",
                 class_="fchip",
                 data_log_query=_query(option, **keep),
-                aria_pressed="true" if option.kind == chosen.kind else "false",
+                # A link says where you are with aria-current; aria-pressed is a button's.
+                aria_current="true" if option.kind == chosen.kind else None,
             )[t(f"protocol.filter.{key}")]
             for key, option in options
         ]
