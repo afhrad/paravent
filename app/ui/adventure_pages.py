@@ -35,7 +35,6 @@ from htpy import (
     label,
     legend,
     li,
-    nav,
     ol,
     option,
     p,
@@ -114,6 +113,7 @@ from app.ui.library_links import (
 )
 from app.ui.location_pages import location_card
 from app.ui.markdown import Heading, LibraryLink, MarkdownContext, Rendered, render_markdown
+from app.ui.pager import pager
 from app.ui.palette import CATEGORY_ICON
 from app.ui.pick import pick_box, pick_scope
 from app.ui.play_buttons import play_button
@@ -1099,28 +1099,17 @@ def _toc(page: Page, toc: Sequence[Heading]) -> Node:
 
 def _neighbours(page: Page, view: ChapterView) -> Element:
     """The chapters before and after, named, the next one startable from here."""
-    t = page.t
     here = chapter_url(view.chapter.id)
     after = view.next
-    return nav(class_="chapter-nav", aria_label=t("chapters.nav"))[
-        a(href=chapter_url(view.previous.id), class_="chapter-nav-link", rel="prev")[
-            span(class_="eyebrow")[icon("arrow-left", "sm"), t("chapters.previous")],
-            span(class_="chapter-nav-title")[view.previous.title],
-        ]
-        if view.previous
-        else span,
-        div(class_="chapter-nav-next")[
-            a(href=chapter_url(after.id), class_="chapter-nav-link", rel="next")[
-                span(class_="eyebrow")[t("chapters.next"), icon("arrow-right", "sm")],
-                span(class_="chapter-nav-title")[after.title],
-            ],
-            play_button(page, chapter_url(after.id), after.status, back=here, small_=True)
-            if after.status == "planned" and view.adventure.status != "draft"
-            else None,
-        ]
-        if after
-        else span,
-    ]
+    return pager(
+        page,
+        (chapter_url(view.previous.id), view.previous.title) if view.previous else None,
+        (chapter_url(after.id), after.title) if after else None,
+        label=page.t("chapters.nav"),
+        beside_next=play_button(page, chapter_url(after.id), after.status, back=here, small_=True)
+        if after and after.status == "planned" and view.adventure.status != "draft"
+        else None,
+    )
 
 
 @dataclass(frozen=True)

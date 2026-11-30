@@ -1347,6 +1347,13 @@ Status legend: **[x]** done · **[~]** partially done · **[ ]** not started
       layer; its other edits stay open. **Lock map** in the toolbar does it for the whole
       map, so panning never drags a pin or a name; a pin's hover card shows its title
       image, cover or map thumbnail above its token
+- [x] **The unification's leftovers** (2026-11-30, DESIGN.md §2 *As built*): one stat
+      tile for the sheet, the party cards and the wizard (four looks before); one pager for
+      books and adventures (`app/ui/pager.py`); the wizard, level-up and prepare spells on
+      the common header (*Character*); drop-downs in a row as wide as their longest choice;
+      the translation editor numbers its passages (the path as the title), shows no English
+      as a placeholder and grows its fields with the text; the sound library's row laid
+      out for a phone and one to a line on a desktop
 - [x] **Touch, type, colour and the phone** (2026-11-30, DESIGN.md §2 *As built*): on a
       touch screen every small button, field and select is 44 px, and a chip in a line of
       text gets a 44 px tap area around it; the glossary saves its page with one sticky

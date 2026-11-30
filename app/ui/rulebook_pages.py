@@ -43,6 +43,7 @@ from app.ui.context import Page
 from app.ui.home_pages import page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
+from app.ui.pager import pager
 from app.ui.player_view import view_switch
 from app.ui.tags import RenderContext, plain, render, render_entries
 from app.ui.translate_pages import translate_url
@@ -300,20 +301,15 @@ def chapter_page(
     previous_ = body.section(index - 1)
     following = body.section(index + 1)
 
-    def pager(where: str) -> Element:
+    def neighbours(head: bool = False) -> Element:
         """The chapters before and after; at the chapter's head as well as its foot."""
-        return nav(class_=f"bk-pager bk-pager-{where}", aria_label=t("books.pager"))[
-            a(href=book_url(book.id, index - 1, world_id), rel="prev")[
-                icon("arrow-left"), span[previous_.name]
-            ]
-            if previous_
-            else span,
-            a(href=book_url(book.id, index + 1, world_id), rel="next")[
-                span[following.name], icon("arrow-right")
-            ]
-            if following
-            else span,
-        ]
+        return pager(
+            page,
+            (book_url(book.id, index - 1, world_id), previous_.name) if previous_ else None,
+            (book_url(book.id, index + 1, world_id), following.name) if following else None,
+            label=t("books.pager"),
+            head=head,
+        )
 
     return app_shell(
         page,
@@ -333,13 +329,13 @@ def chapter_page(
                     )[icon("languages", "sm"), span[t("translate.text")]]
                     if page.identity is not None and page.identity.is_gamemaster
                     else None,
-                    pager("head") if previous_ or following else None,
+                    neighbours(head=True) if previous_ or following else None,
                     # On a phone the contents fold above the text instead of beside it.
                     details(class_="bk-toc-fold")[summary[t("books.in_chapter")], toc]
                     if headings.toc
                     else None,
                     text,
-                    pager("foot"),
+                    neighbours(),
                 ],
                 aside(class_="bk-aside")[
                     div(class_="panel bk-toc")[span(class_="eyebrow")[t("books.in_chapter")], toc]

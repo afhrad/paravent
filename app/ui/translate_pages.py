@@ -110,7 +110,9 @@ def _row(page: Page, row: PassageRow, number: int, ctx: RenderContext) -> Elemen
     state = "todo" if not row.text or row.draft or row.stale or row.missing else "done"
     return div(class_=f"tr-row tr-{state}", id=f"p-{number}")[
         div(class_="tr-en")[
-            span(class_="tr-path mono")[row.path],
+            # The passage's place in the English record is for the curious: its number shows,
+            # its path is the title.
+            span(class_="tr-path mono", title=row.path)[f"#{number + 1}"],
             div(class_="tr-en-text")[render(row.english, ctx)],
         ],
         div(class_="tr-de")[
@@ -118,7 +120,6 @@ def _row(page: Page, row: PassageRow, number: int, ctx: RenderContext) -> Elemen
                 id=field_id,
                 name=f"p:{row.path}",
                 rows=str(min(14, max(2, len(row.english) // 70 + 1))),
-                placeholder=row.english,
                 aria_label=t("translate.field", path=row.path),
                 data_original=row.text,
             )[row.text],

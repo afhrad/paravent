@@ -997,6 +997,9 @@ details.md-callout:not([open]){ padding-bottom:10px; }
 .chapter-nav-title{ font-family:var(--font-ui); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .chapter-nav-next{ display:flex; align-items:center; gap:8px; min-width:0; max-width:60%; margin-left:auto; text-align:right; }
 .chapter-nav-next .chapter-nav-link{ justify-items:end; }
+/* Above a long chapter's text: the same, between rules of its own. */
+.chapter-nav-head{ margin:0 0 16px; padding:0 0 10px; border-top:0; border-bottom:1px solid var(--border); }
+.bk-main > .chapter-nav:not(.chapter-nav-head){ margin-top:24px; }
 /* Beside the text: what the chapter holds, one tap away */
 .at-hand{ margin-top:16px; }
 .at-hand-kind{ margin:10px 0 2px; padding:0 8px; font-family:var(--font-ui); font-size:var(--fs-label); font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--text-3); }
@@ -1012,6 +1015,10 @@ details.md-callout:not([open]){ padding-bottom:10px; }
 .field-row{ display:flex; gap:12px; flex-wrap:wrap; align-items:end; }
 .field-row > .field{ flex:1 1 180px; }
 .field-row > .field-narrow{ flex:0 1 110px; }
+/* A drop-down in a row is as wide as its longest choice (wrapping to a line of its own
+   when that does not fit), so no choice is cut off; only a phone's width cuts it. */
+.field-row > .field:has(> select){ flex:1 1 auto; min-width:0; }
+.field-row > .field > select{ width:auto; min-width:100%; max-width:100%; }
 .prose-editor{ font-family:var(--font-mono); font-size:var(--fs-body); line-height:1.55; width:100%; resize:vertical; tab-size:2; }
 .chapter-edit{ max-width:1400px; }
 .editor-panes{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; align-items:start; }
@@ -2027,9 +2034,6 @@ div.cg-stat{ display:flex; justify-content:space-between; align-items:baseline; 
    in the chapter body; headings and nested sections keep their own margins. */
 .bk-sec > :not(.bk-h, .bk-sec) + :not(.bk-h, .bk-sec),
 .entry-inset > * + :not(h4), .entry-quote > * + *, .entry-flowblock > * + :not(h4){ margin-top:.75em; }
-.bk-pager{ display:flex; justify-content:space-between; gap:12px; margin-top:24px; padding-top:12px; border-top:1px solid var(--border); }
-.bk-pager a{ display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:var(--accent-text); }
-.bk-pager-head{ margin:0 0 16px; padding:0 0 12px; border-top:0; border-bottom:1px solid var(--border); font-size:var(--fs-small); }
 /* The contents' one-letter sections (A–Z) in a row, not a column of letters. */
 .bk-toc-list li.toc-letter{ display:inline-block; margin-right:6px; }
 .bk-toc-list li.toc-letter a{ display:inline-block; min-width:1.4em; text-align:center; }
@@ -2185,6 +2189,8 @@ main:has(.undo-notice) .notice:not(.undo-notice){ display:none; }
 .tr-row.is-edited{ border-left-color:var(--accent); }
 .tr-en{ display:grid; gap:4px; align-content:start; min-width:0; font-size:var(--fs-text); line-height:1.55; }
 .tr-path{ font-size:var(--fs-meta); color:var(--text-3); }
+/* The field grows with what is written, where the browser can (the rows are the fallback). */
+.tr-de textarea{ field-sizing:content; min-height:3lh; max-height:70vh; }
 .tr-de{ display:grid; gap:6px; align-content:start; min-width:0; }
 .tr-de textarea{ width:100%; min-height:64px; padding:8px 10px; font:inherit; font-size:var(--fs-text); line-height:1.5;
   color:var(--text); background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--r-sm); resize:vertical; }
@@ -2609,10 +2615,18 @@ dialog.soundpanel{ position:fixed; inset:0 0 0 auto; z-index:45; }
 .sd-now{ margin:12px 0; padding-left:20px; }
 .sd-edit{ display:grid; grid-template-columns:minmax(0, 2fr) auto minmax(60px, 1fr) minmax(0, 2fr) auto; gap:8px; align-items:center; flex:1; min-width:0; }
 .sd-row{ gap:8px; }
+/* A sound's row holds five fields: one row each, never two side by side. */
+.list:has(> .sd-row){ grid-template-columns:minmax(0, 1fr); }
 .ref.lib.sound{ font:inherit; cursor:pointer; background:none; border:0; padding:0; color:inherit; }
 @media (max-width:640px){
   dialog.soundpanel{ inset:auto 0 0 0; }
-  .sd-edit{ grid-template-columns:minmax(0, 1fr) auto; }
+  /* A phone: the name across, then kind and volume, then credit and Save. */
+  .sd-edit{ grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-areas:"name name" "kind vol" "credit save"; }
+  .sd-edit > :nth-child(1){ grid-area:name; }
+  .sd-edit > :nth-child(2){ grid-area:kind; }
+  .sd-edit > :nth-child(3){ grid-area:vol; }
+  .sd-edit > :nth-child(4){ grid-area:credit; }
+  .sd-edit > :nth-child(5){ grid-area:save; }
   .sd-pad{ min-height:64px; }
 }
 .shell-sound{ position:relative; min-height:40px; min-width:40px; padding:0 8px; color:var(--text-2); }
@@ -3920,3 +3934,30 @@ dialog#tool-style{ width:min(96vw, 860px); }
     content:""; position:absolute; inset:-12px -6px;
   }
 }
+
+/* ---------------------------------------------------------- the stat tile */
+/* One tile for a number and its name, wherever one is shown: the sheet's AC and speed,
+   the party cards, the wizard's numbers and its ability scores. The name above in small
+   caps, the number beneath in the mono face; only the size differs. (The doubled
+   selectors outrank sheet.css, which loads after this file.) */
+:is(.pc-stat, .cs-stat, .abil):is(.pc-stat, .cs-stat, .abil){
+  display:grid; justify-items:center; align-content:center; gap:2px; min-width:0; text-align:center;
+}
+:is(.pc-stat, .cs-stat, .cg-stat, .abil):is(.pc-stat, .cs-stat, .cg-stat, .abil){
+  padding:6px 4px; border:1px solid var(--border); border-radius:var(--r-sm); background:var(--surface);
+}
+:is(.pc-stat .k, .cs-stat .k, .cg-stat .dv-k, .abil .ab-k):is(.k, .dv-k, .ab-k){
+  font-family:var(--font-ui); font-size:var(--fs-label); font-weight:600; text-transform:uppercase;
+  letter-spacing:.05em; color:var(--text-3);
+}
+:is(.pc-stat .v, .cs-stat .v, .cg-stat .dv-v, .abil .ab-v):is(.v, .dv-v, .ab-v){
+  font-family:var(--font-mono); font-variant-numeric:tabular-nums; font-weight:700; line-height:1.15;
+}
+.pc-stat .v, .abil .ab-v{ font-size:var(--fs-body); }
+.cg-stat .dv-v{ font-size:var(--fs-lead); }
+.cs-stat .v{ font-size:var(--fs-h3); }
+/* A summary does not lay out as a grid in every browser: a centred block, a line each. */
+.cg-stat > summary{ cursor:pointer; }
+details.cg-stat.cg-stat > summary, div.cg-stat.cg-stat{ display:block; text-align:center; }
+:is(details.cg-stat > summary, div.cg-stat) > :is(.dv-k, .dv-v){ display:block; }
+.cg-stat small{ text-align:center; }

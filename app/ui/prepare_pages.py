@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from htpy import Element, a, button, div, form, h1, h2, li, option, p, section, select, span, ul
+from htpy import Element, a, button, div, form, h2, li, option, p, section, select, span, ul
 from htpy import input as input_el
 
 from app.models.pc import PlayerCharacter
@@ -20,6 +20,7 @@ from app.services.spellbook import GOLD_PER_LEVEL, HOURS_PER_LEVEL
 from app.ui.chargen_pages import SCRIPTS, View, _spell_question
 from app.ui.context import Page
 from app.ui.forms import alert
+from app.ui.heading import page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
 
@@ -125,11 +126,11 @@ def prepare_page(
         page,
         t("prepare.page_title", name=pc.name or t("play.unnamed")),
         div(class_="cg-page")[
-            div(class_="cg-head")[
-                span(class_="eyebrow")[t("prepare.eyebrow")],
-                h1[pc.name or t("play.unnamed")],
-                p(class_="muted")[t("prepare.intro")],
-            ],
+            page_head(
+                t("area.character"),
+                t("prepare.page_title", name=pc.name or t("play.unnamed")),
+                t("prepare.intro"),
+            ),
             prepare_form(page, pc, prep, planner, flash=flash),
             _copy_form(page, pc.id, copyable) if copyable else None,
         ],

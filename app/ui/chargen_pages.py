@@ -32,7 +32,6 @@ from htpy import (
     dt,
     fieldset,
     form,
-    h1,
     h2,
     img,
     label,
@@ -2096,10 +2095,11 @@ def wizard_page(
         page,
         pc.name or t("chargen.title"),
         div(class_="cg-page")[
-            div(class_="cg-head")[
-                span(class_="eyebrow")[world.name if world else t("chargen.all_books")],
-                h1[pc.name or t("chargen.title")],
-            ],
+            page_head(
+                t("area.character"),
+                pc.name or t("chargen.title"),
+                world.name if world else t("chargen.all_books"),
+            ),
             wizard(page, pc, plan, step_id, planner, world=world, flash=flash),
         ],
         extra_scripts=SCRIPTS,

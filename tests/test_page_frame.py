@@ -103,3 +103,15 @@ async def test_empty_lists_say_so_one_way(table: tuple[AsyncClient, StoreRegistr
     assert '<div class="empty">' in quests and "“New quest”" in quests
     links = html.unescape((await ac.get("/gm/world/links")).text)
     assert '<div class="empty">' in links and "leads somewhere" in links
+
+
+@requires_corpus
+async def test_a_long_chapter_pages_from_its_head_and_its_foot(
+    table: tuple[AsyncClient, StoreRegistry, str],
+) -> None:
+    ac, _registry, _lyra = table
+    chapter = (await ac.get("/books/PHB/11")).text
+    navs = re.findall(r'<nav class="(chapter-nav[^"]*)"', chapter)
+    assert navs == ["chapter-nav chapter-nav-head", "chapter-nav"]
+    assert "toc-letter" in chapter
+    assert "entry-list-columns" in chapter

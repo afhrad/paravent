@@ -186,6 +186,13 @@ Rules:
 >   title) in the display face, and inside it a small-caps `.eyebrow` label.
 > - **Empty**: every empty list says so with `empty_state`, its text naming the button
 >   that fills it; a check with nothing to report says that too.
+> - **The stat tile**: one look for a number and its name — the sheet's AC and speed, the
+>   party cards, the wizard's numbers and ability scores: the name above in small caps,
+>   the number beneath in the mono face, only the size differing.
+> - **The pager** (`app/ui/pager.py`): the chapters before and after, for a book and an
+>   adventure alike, at a long chapter's head as well as its foot.
+> - **A drop-down in a row** is as wide as its longest choice, wrapping to a line of its
+>   own rather than cutting a choice off.
 
 ---
 

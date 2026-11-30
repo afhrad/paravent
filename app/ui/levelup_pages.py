@@ -21,7 +21,6 @@ from htpy import (
     div,
     fieldset,
     form,
-    h1,
     h2,
     label,
     legend,
@@ -58,6 +57,7 @@ from app.ui.chargen_pages import (
 )
 from app.ui.context import Page
 from app.ui.forms import alert
+from app.ui.heading import page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
 from app.ui.names import name_text
@@ -403,16 +403,14 @@ def levelup_page(
         page,
         t("levelup.page_title", name=pc.name or t("play.unnamed")),
         div(class_="cg-page")[
-            div(class_="cg-head")[
-                span(class_="eyebrow")[t("levelup.eyebrow")],
-                h1[
-                    t(
-                        "levelup.heading",
-                        name=pc.name or t("play.unnamed"),
-                        level=lu.character_level,
-                    )
-                ],
-            ],
+            page_head(
+                t("area.character"),
+                t(
+                    "levelup.heading",
+                    name=pc.name or t("play.unnamed"),
+                    level=lu.character_level,
+                ),
+            ),
             levelup_form(page, pc, lu, planner, world=world, flash=flash),
         ],
         extra_scripts=SCRIPTS,

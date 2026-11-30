@@ -34,15 +34,8 @@ the unification in steps (the frame, 6–8, built 2026-11-29: PROGRESS.md):
 6. **Left over from the page frame (S).** The chapter editor's save as a sticky bar (it
    still sits above the Cover and Images panels). `.pv-page` (the players' fight view,
    640 px) and the sheet keep their own widths by design.
-9. **Left over from the unification (S–M).** Built 2026-11-30 (PROGRESS.md): touch,
-   type scale, colour, phone shell and most shared components. Still open:
-   - one stat, ability and HP tile for the sheet, the tracker's panel and the wizard
-     (three designs today);
-   - one pager for books and adventures (`.bk-pager`, `.chapter-nav`);
-   - the wizard's header (the world's name as its eyebrow, `cg-head`) onto `page_head`;
-   - selects that cut their text (the polymorph rules, the encounter's chapter);
-   - the translation editor's raw passage paths and placeholder English;
-   - the sound library's row on a phone.
+9. **Left over from the unification (S).** One hit point control for the sheet and the
+   tracker (two designs); the sheet's header still prints its file's path.
 14. **Clean-up (S).** 136 CSS classes are named nowhere in the code; some are composed at
     runtime (`md-*`, `map-route-*`, `map-label-*`), the rest look dead (`cb-log-*`,
     `drawer*`, `m-tabs`, `masthead`, `nav-r1/2`). 30 breakpoints, near-twins among
