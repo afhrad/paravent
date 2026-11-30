@@ -1,5 +1,10 @@
 [
  {
+  "at": "2026-11-30T09:17:35+01:00",
+  "en": "A map picture can show the party and its trail, a shared picture leaves out what players may not read, and Claude can start the party where a drafted adventure begins.",
+  "de": "Ein Kartenbild kann die Gruppe und ihre Spur zeigen, ein geteiltes Bild lässt weg, was Spieler nicht lesen dürfen, und Claude kann die Gruppe dort aufstellen, wo ein entworfenes Abenteuer beginnt."
+ },
+ {
   "at": "2026-11-30T08:37:17+01:00",
   "en": "Numbers look the same on the sheet, the party cards and the character wizard, and books and adventures page between chapters the same way, from the top of a long chapter too.",
   "de": "Zahlen sehen auf dem Bogen, den Gruppenkarten und im Charakter-Assistenten gleich aus, und Bücher wie Abenteuer blättern gleich zwischen Kapiteln, bei langen Kapiteln auch von oben."
@@ -293,10 +298,5 @@
   "at": "2026-11-20T14:36:09+01:00",
   "en": "The encounter builder's settings are open beside the monsters, with a wide notes editor; the title image has its own panel.",
   "de": "Die Einstellungen des Begegnungsbaukastens stehen offen neben den Monstern, mit breitem Notizeditor; das Titelbild hat ein eigenes Feld."
- },
- {
-  "at": "2026-11-20T14:27:17+01:00",
-  "en": "The treasure page is laid out for editing: items and coins together, a wide notes editor, sharing out and rolling beside them.",
-  "de": "Die Schatzseite ist zum Bearbeiten neu geordnet: Gegenstände und Münzen zusammen, ein breiter Notizeditor, Verteilen und Auswürfeln daneben."
  }
 ]
