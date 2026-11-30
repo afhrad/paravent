@@ -22,7 +22,9 @@ from app.ui.tokens import token
 
 def empty_state(icon_name: str, heading: str, text: str, action: Node = None) -> Element:
     """What a list shows when it has nothing in it."""
-    return div(class_="empty")[icon(icon_name, "xl", muted=True), h2[heading], p[text], action]
+    return div(class_="empty")[
+        icon(icon_name, "xl", muted=True), h2[heading], p[text] if text else None, action
+    ]
 
 
 def _character_summary(page: Page, pc: PlayerCharacter) -> str:

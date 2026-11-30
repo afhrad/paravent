@@ -473,3 +473,23 @@ def test_the_sheet_draws_a_text_again_when_its_words_change(
     Books._index = Index()
     drawn("de")
     assert len(drawings) == 5  # the books reloaded, drawn again
+
+
+def test_a_roll_table_keeps_its_ranges_on_a_line_and_rolls_its_die() -> None:
+    rolled = html(
+        render_entries(
+            [{"type": "table", "colLabels": ["d6", "Result"], "rows": [["1–3", "A"], ["4–6", "B"]]}]
+        )
+    )
+    assert 'class="entry-table roll-table"' in rolled and 'class="ref dice"' in rolled
+    plain_table = html(
+        render_entries([{"type": "table", "colLabels": ["Name", "Cost"], "rows": [["Rope", "1"]]}])
+    )
+    assert "roll-table" not in plain_table
+
+
+def test_a_long_list_of_short_entries_flows_into_columns() -> None:
+    long = html(render_entries([{"type": "list", "items": [f"Spell {i}" for i in range(14)]}]))
+    assert "entry-list-columns" in long
+    short = html(render_entries([{"type": "list", "items": ["One", "Two"]}]))
+    assert "entry-list-columns" not in short

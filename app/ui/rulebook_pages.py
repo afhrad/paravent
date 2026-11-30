@@ -288,13 +288,33 @@ def chapter_page(
     ]
     toc = ul(class_="bk-toc-list")[
         [
-            li(class_=f"toc-{depth}")[a(href=f"#{anchor}")[render(name, ctx)]]
+            # A section named by one letter (the spells' A–Z) sits in a row with the others.
+            li(
+                class_=f"toc-{depth}"
+                + (" toc-letter" if isinstance(name, str) and len(name.strip()) == 1 else "")
+            )[a(href=f"#{anchor}")[render(name, ctx)]]
             for depth, anchor, name in headings.toc
         ]
     ]
     ordinal = book.contents[index].ordinal if index < len(book.contents) else None
     previous_ = body.section(index - 1)
     following = body.section(index + 1)
+
+    def pager(where: str) -> Element:
+        """The chapters before and after; at the chapter's head as well as its foot."""
+        return nav(class_=f"bk-pager bk-pager-{where}", aria_label=t("books.pager"))[
+            a(href=book_url(book.id, index - 1, world_id), rel="prev")[
+                icon("arrow-left"), span[previous_.name]
+            ]
+            if previous_
+            else span,
+            a(href=book_url(book.id, index + 1, world_id), rel="next")[
+                span[following.name], icon("arrow-right")
+            ]
+            if following
+            else span,
+        ]
+
     return app_shell(
         page,
         f"{title} · {book.name}",
@@ -313,23 +333,13 @@ def chapter_page(
                     )[icon("languages", "sm"), span[t("translate.text")]]
                     if page.identity is not None and page.identity.is_gamemaster
                     else None,
+                    pager("head") if previous_ or following else None,
                     # On a phone the contents fold above the text instead of beside it.
                     details(class_="bk-toc-fold")[summary[t("books.in_chapter")], toc]
                     if headings.toc
                     else None,
                     text,
-                    nav(class_="bk-pager", aria_label=t("books.pager"))[
-                        a(href=book_url(book.id, index - 1, world_id), rel="prev")[
-                            icon("arrow-left"), span[previous_.name]
-                        ]
-                        if previous_
-                        else span,
-                        a(href=book_url(book.id, index + 1, world_id), rel="next")[
-                            span[following.name], icon("arrow-right")
-                        ]
-                        if following
-                        else span,
-                    ],
+                    pager("foot"),
                 ],
                 aside(class_="bk-aside")[
                     div(class_="panel bk-toc")[span(class_="eyebrow")[t("books.in_chapter")], toc]
@@ -393,7 +403,11 @@ def screen_page(
         )
     toc = ul(class_="bk-toc-list")[
         [
-            li(class_=f"toc-{depth}")[a(href=f"#{anchor}")[render(name, ctx)]]
+            # A section named by one letter (the spells' A–Z) sits in a row with the others.
+            li(
+                class_=f"toc-{depth}"
+                + (" toc-letter" if isinstance(name, str) and len(name.strip()) == 1 else "")
+            )[a(href=f"#{anchor}")[render(name, ctx)]]
             for depth, anchor, name in headings.toc
         ]
     ]

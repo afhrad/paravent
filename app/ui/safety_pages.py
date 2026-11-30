@@ -61,20 +61,24 @@ class WorldZero:
     links: dict[str, str] = field(default_factory=dict)
 
 
-def xcard_button(page: Page, world_id: str | None) -> Element:
-    """The X-card: one tap tells the gamemaster, and no one else, to change course."""
+def xcard_button(page: Page, world_id: str | None, *, big: bool = False) -> Element:
+    """The X-card: one tap tells the gamemaster, and no one else, to change course;
+    ``big`` on the safety page, where it is what the page is for, small beside a sheet's
+    or a fight's heading."""
     t = page.t
     return form(
         method="post",
         action=f"{SAFETY_URL}/xcard",
         hx_post=f"{SAFETY_URL}/xcard",
         hx_swap="outerHTML",
-        class_="xcard-form",
+        class_="xcard-form" + (" xcard-form-big" if big else ""),
     )[
         hidden("world", world_id or ""),
-        button(type="submit", class_="btn btn-sm xcard", title=t("safety.xcard_hint"))[
-            icon("x", "sm"), span[t("safety.xcard")]
-        ],
+        button(
+            type="submit",
+            class_="btn xcard xcard-big" if big else "btn btn-sm xcard",
+            title=t("safety.xcard_hint"),
+        )[icon("x", "md" if big else "sm"), span[t("safety.xcard")]],
     ]
 
 
@@ -129,7 +133,7 @@ def _world(
                 textarea(name="veils", rows="4")["\n".join(safety.veils)],
             ],
             div(class_="form-actions")[
-                button(type="submit", class_="btn btn-sm")[t("safety.save")]
+                button(type="submit", class_="btn btn-primary")[t("safety.save")]
             ],
         ]
     else:
@@ -138,9 +142,8 @@ def _world(
             _list(t("safety.veils"), t("safety.veils_hint"), safety.veils, t("safety.none")),
         ]
     return section(class_="panel safety-world")[
-        div(class_="panel-head")[
-            h2[world.name], xcard_button(page, world.id) if not gamemaster else None
-        ],
+        div(class_="panel-head")[h2[world.name]],
+        xcard_button(page, world.id, big=True) if not gamemaster else None,
         _session_zero(page, world, safety, gamemaster, zero),
         h3(class_="safety-sub")[t("safety.agreements")],
         lists,
@@ -176,7 +179,7 @@ def _suggest_form(page: Page, world: World) -> Element:
                 required=True,
                 aria_label=t("safety.suggest"),
             ),
-            button(type="submit", class_="btn btn-sm")[t("safety.suggest_send")],
+            button(type="submit", class_="btn")[t("safety.suggest_send")],
         ],
     ]
 
@@ -298,7 +301,9 @@ def _zero_form(page: Page, url: str, safety: TableSafety, zero: WorldZero) -> El
                 inputmode="numeric",
             ),
         ],
-        div(class_="form-actions")[button(type="submit", class_="btn btn-sm")[t("safety.save")]],
+        div(class_="form-actions")[
+            button(type="submit", class_="btn btn-primary")[t("safety.save")]
+        ],
     ]
 
 

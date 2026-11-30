@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from urllib.parse import urlencode
 
-from htpy import Element, a, button, div, form, h2, li, nav, p, section, span, ul
+from htpy import Element, Node, a, button, div, form, h2, li, nav, p, section, span, ul
 from htpy import input as input_el
 
 from app.services.glossary import Term, Wanted
@@ -18,6 +18,7 @@ from app.services.name_suggestions import Progress
 from app.ui.api_costs import budget_message, run_cost
 from app.ui.context import Page
 from app.ui.home_pages import page_head
+from app.ui.icons import icon
 from app.ui.layout import app_shell
 from app.ui.tags import ref_url
 
@@ -55,24 +56,38 @@ def _url(lang: str, category: str = "", q: str = "", number: int = 1) -> str:
     return f"{GLOSSARY_URL}?{urlencode(query)}"
 
 
-def _name_form(
-    page: Page, lang: str, category: str, english: str, value: str, here: str
-) -> Element:
-    t = page.t
-    return form(method="post", action="/glossary/term", class_="gl-form")[
-        input_el(type="hidden", name="lang", value=lang),
-        input_el(type="hidden", name="category", value=category),
-        input_el(type="hidden", name="english", value=english),
-        input_el(type="hidden", name="next", value=here),
+# The page's names are saved together by one form at its foot (``SAVE_FORM``): each field
+# belongs to it by its ``form`` attribute, wherever it stands, beside the search's own form.
+SAVE_FORM = "gl-save"
+
+
+def _name_field(page: Page, category: str, english: str, value: str) -> Node:
+    """One entry's name in the page's language, and the name it had, to save only what
+    changed (an emptied field removes the name)."""
+    key = f"{category}:{english}"
+    return [
+        input_el(type="hidden", name=f"o:{key}", value=value, form=SAVE_FORM),
         input_el(
             type="text",
-            name="value",
+            name=f"n:{key}",
             value=value,
             maxlength="120",
             placeholder=english,
-            aria_label=t("glossary.name_of", name=english),
+            aria_label=page.t("glossary.name_of", name=english),
+            form=SAVE_FORM,
+            class_="gl-name",
         ),
-        button(type="submit", class_="btn btn-sm")[t("glossary.save")],
+    ]
+
+
+def _save_form(page: Page, lang: str, here: str) -> Element:
+    """The one Save of the page's names, kept in view at the bottom of the screen."""
+    return form(method="post", action="/glossary/terms", id=SAVE_FORM, class_="gl-savebar")[
+        input_el(type="hidden", name="lang", value=lang),
+        input_el(type="hidden", name="next", value=here),
+        button(type="submit", class_="btn btn-primary")[
+            icon("check"), span[page.t("glossary.save")]
+        ],
     ]
 
 
@@ -427,7 +442,7 @@ def glossary_page(
                             span(class_="pill neutral")[_kind(page, w.category)],
                             a(href=ref_url(w.category, w.english, "-"), class_="gl-en")[w.english],
                             span(class_="muted mono gl-links")[t.plural("glossary.links", w.links)],
-                            _name_form(page, lang, w.category, w.english, "", here),
+                            _name_field(page, w.category, w.english, ""),
                         ]
                         for w in wanted
                     ]
@@ -461,9 +476,7 @@ def glossary_page(
                             a(href=ref_url(term.category, term.english, "-"), class_="gl-en")[
                                 term.english
                             ],
-                            _name_form(
-                                page, lang, term.category, term.english, term.localized, here
-                            ),
+                            _name_field(page, term.category, term.english, term.localized),
                         ]
                         for term in shown
                     ]
@@ -505,6 +518,7 @@ def glossary_page(
             ),
             filters,
             body,
+            _save_form(page, lang, here) if lang and (wanted or shown) else None,
         ],
     )
 

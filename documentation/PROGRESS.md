@@ -1347,6 +1347,22 @@ Status legend: **[x]** done · **[~]** partially done · **[ ]** not started
       layer; its other edits stay open. **Lock map** in the toolbar does it for the whole
       map, so panning never drags a pin or a name; a pin's hover card shows its title
       image, cover or map thumbnail above its token
+- [x] **Touch, type, colour and the phone** (2026-11-30, DESIGN.md §2 *As built*): on a
+      touch screen every small button, field and select is 44 px, and a chip in a line of
+      text gets a 44 px tap area around it; the glossary saves its page with one sticky
+      Save (`POST /glossary/terms`, only what changed); the X-card is big on the safety
+      page. Type: ten size tokens instead of 29 values, radii only the three tokens,
+      tabular figures everywhere. Phone: rows keep their chips, the player home its title
+      and *New character*, the wizard one bar at its foot, no scroll box inside the page
+      (prepare spells, search), *What's new* folded, the table's tools as tiles, a smaller
+      statblock head, tables and search chips that scroll and say so. Colour: hit points
+      neutral, red when hurt; info notes neutral. Components: empty states for quests,
+      factions and followers, empty texts that name their button, a positive one on
+      *Check links*; the wizard's choice cards framed again (a picker's reset had reached
+      them); sliders in the accent and file fields with a real button; the log's rows
+      without a number lose their dotted box; folded panels without a gap; two levels of
+      heading; the book reader's pager at the head too and its A–Z in a row; roll tables
+      keep their ranges on one line and roll their die
 - [x] **One frame for every page** (2026-11-29, DESIGN.md §3 *The page frame*): every
       page opens with one header (`page_head`, `app/ui/heading.py`): the area it lies in
       from a fixed list (*The table, World, Adventure, Character, Settings, Homebrew,

@@ -893,14 +893,22 @@ def _cell(value: Any, ctx: RenderContext) -> Node:
     return _block(value, ctx)
 
 
+_PLAIN_DIE = re.compile(r"^\s*(\d*d\d+)\s*$")
+
+
 def _table(entry: dict[str, Any], ctx: RenderContext) -> Element:
-    labels = entry.get("colLabels") or []
+    """A table; one whose first column is a die is a roll table: its ranges keep to one
+    line, and a die the corpus writes as plain text in the header rolls like the rest."""
+    labels = [str(label) for label in entry.get("colLabels") or []]
     rows = entry.get("rows") or []
     title = entry.get("caption")
-    return div(class_="entry-table")[
+    rolled = bool(labels) and ("{@dice" in labels[0] or _PLAIN_DIE.match(labels[0]) is not None)
+    if rolled and (die := _PLAIN_DIE.match(labels[0])):
+        labels[0] = "{@dice " + die.group(1) + "}"
+    return div(class_="entry-table roll-table" if rolled else "entry-table")[
         table[
             caption[render(title, ctx)] if title else None,
-            thead[tr[[th[render(str(label), ctx)] for label in labels]]] if labels else None,
+            thead[tr[[th[render(label, ctx)] for label in labels]]] if labels else None,
             tbody[
                 [
                     tr[

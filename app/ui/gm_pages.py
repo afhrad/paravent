@@ -482,15 +482,17 @@ def news_panel(page: Page, lines: Sequence[NewsLine]) -> Node:
     if not lines:
         return None
     t = page.t
-    return section(class_="panel news-panel", aria_labelledby="news-h")[
-        div(class_="news-head")[
+    # Open, folded to its title on a phone by ui.js; "Got it" beside the title, not in it.
+    return details(class_="panel news-panel", open=True, data_fold_on_phone="")[
+        summary(class_="news-head")[
             icon("sparkles", "sm"),
             b(id="news-h")[t("news.title")],
-            form(method="post", action=NEWS_SEEN_URL, class_="inline-form news-done")[
-                hidden("at", lines[0].at),
-                button(type="submit", class_="btn btn-sm btn-ghost")[
-                    icon("check", "sm"), span[t("news.seen")]
-                ],
+            span(class_="pill neutral news-count")[str(len(lines))],
+        ],
+        form(method="post", action=NEWS_SEEN_URL, class_="inline-form news-done")[
+            hidden("at", lines[0].at),
+            button(type="submit", class_="btn btn-sm btn-ghost")[
+                icon("check", "sm"), span[t("news.seen")]
             ],
         ],
         ul(class_="news-list")[[li[line.text(page.lang)] for line in lines]],

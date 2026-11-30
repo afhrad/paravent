@@ -32,49 +32,17 @@ screen scrolls sideways, no script errors. The bugs it found are fixed (PROGRESS
 the unification in steps (the frame, 6–8, built 2026-11-29: PROGRESS.md):
 
 6. **Left over from the page frame (S).** The chapter editor's save as a sticky bar (it
-   still sits above the Cover and Images panels); the book reader's pager at the top as
-   well as the bottom; `.pv-page` (the players' fight view, 640 px) and the sheet keep
-   their own widths by design.
-9. **Touch sizes (S–M).** 790 of 7051 phone targets are under 32 px (spec: 44). A
-   `pointer:coarse` rule lifts `.btn-sm`, `.btn-xs`, chips and dice chips to 44; HP
-   buttons larger. Worst: glossary (162: a Save per row → one form, one sticky Save, as
-   *Names to give*), tracker (99: Prev/Next/End `btn-sm`), `/screen` (47), translations
-   (40), the X-card on `/safety` (a small button: make it big).
-10. **Type scale and radii (M).** 35 rendered font sizes, 29 px values in the CSS, much of
-    it 9–12.5 px under the 13 px minimum (source lines 11.5, JSON paths in the
-    translation editor ~9). A scale of six steps as tokens; statblock prose 13.5
-    (today 14.5), long prose 15 at ~68ch (today 14.5 across 820 px, ~110 characters a
-    line). Radii 5/8/12 only (2, 3, 4, 6, 9 px in use). Every changing number mono
-    tabular (sheet AC/speed tiles, wizard rail, ability modifiers are not).
-11. **Shared components where screens grew their own (M–L).**
-    - Empty states: `empty_state` everywhere (quests, factions, bastion, story,
-      followers use bare text or a framed sentence), copy that matches ("add below"
-      with the button above), a positive one for "nothing wrong" (`/gm/world/links`).
-    - Section headings: two levels instead of three styles on one page (adventure page).
-    - Forms: label above, help below, width from the type; buttons primary, secondary,
-      Cancel; a styled file input (copy import, gm5 import, chapter edit), range sliders
-      in the accent (`/gm/sounds` blue), selects that do not cut words (polymorph).
-    - List rows: at most one action outside ⋯, the same facts on phone (chips vanish
-      today on `/gm/characters`, adventures, player home).
-    - Choice cards with border and selected state for the wizard (species, class, ability
-      method look like loose text), as `/prepare` already has.
-    - Stat, ability and HP tiles shared by sheet, tracker panel and wizard (three designs).
-    - One pager for books and adventures (`.bk-pager`, `.chapter-nav`), at top and bottom.
-    - One roll table: range column nowrap, die header always a chip, neutral striping.
-    - Collapsible report panel (corpus page: empty padding under closed summaries).
-    - One editable list (glossary, sounds, translation editors): stacks on a phone.
-    - The log's rows without a roll lose the empty die box ("·"); same on the sheet.
-12. **Colour used for meaning only (S).** Full health is a green bar (green = healing),
-    "Hurt" amber (amber = condition), "Call for saves" violet, the corpus's pink *Note*,
-    olive table stripes: neutral, accent or red when low instead.
-13. **Phone shell (M).** One bottom bar per page (the sheet swaps its own tabs into the
-    players' bar; the wizard stacks a summary strip over its footer, ~250 of 844 px), no
-    scroll box inside the scrolling page (`/prepare`, tracker order), a page's primary
-    action full width at the list's end (player home hides its h1 and *New character*),
-    toolbars overflow into ⋯ (table home's seven buttons wrap), *What's new* folded to a
-    line, `/ref` headers with the token beside the eyebrow (long titles wrap 2–4 lines),
-    tables in a scroller (`/screen` clips its third column), the search's chips with a
-    scroll cue.
+   still sits above the Cover and Images panels). `.pv-page` (the players' fight view,
+   640 px) and the sheet keep their own widths by design.
+9. **Left over from the unification (S–M).** Built 2026-11-30 (PROGRESS.md): touch,
+   type scale, colour, phone shell and most shared components. Still open:
+   - one stat, ability and HP tile for the sheet, the tracker's panel and the wizard
+     (three designs today);
+   - one pager for books and adventures (`.bk-pager`, `.chapter-nav`);
+   - the wizard's header (the world's name as its eyebrow, `cg-head`) onto `page_head`;
+   - selects that cut their text (the polymorph rules, the encounter's chapter);
+   - the translation editor's raw passage paths and placeholder English;
+   - the sound library's row on a phone.
 14. **Clean-up (S).** 136 CSS classes are named nowhere in the code; some are composed at
     runtime (`md-*`, `map-route-*`, `map-label-*`), the rest look dead (`cb-log-*`,
     `drawer*`, `m-tabs`, `masthead`, `nav-r1/2`). 30 breakpoints, near-twins among

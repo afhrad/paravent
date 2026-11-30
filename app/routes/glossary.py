@@ -197,6 +197,24 @@ async def give_names(_gm: GamemasterDep, registry: RegistryDep, request: Request
     )
 
 
+@router.post("/glossary/terms")
+async def set_terms(_gm: GamemasterDep, registry: RegistryDep, request: Request) -> Response:
+    """Save the glossary page's names at once: each ``n:<category>:<English>`` field whose
+    value differs from the name it had (``o:…``); an emptied one removes the name."""
+    form = {k: str(v) for k, v in (await request.form()).items()}
+    lang = form.get("lang", "")
+    code = _language(registry, lang)
+    if code is not None:
+        categories = set(registry.compendium.categories())
+        for key, value in form.items():
+            category, sep, english = key.removeprefix("n:").partition(":")
+            if not key.startswith("n:") or not sep or category not in categories:
+                continue
+            if english.strip() and value.strip() != form.get(f"o:{category}:{english}", "").strip():
+                registry.glossary.set(code, category, english.strip(), value)
+    return redirect(safe_next(form.get("next", "")) or f"{GLOSSARY_URL}?lang={lang}")
+
+
 @router.post("/glossary/term")
 async def set_term(
     _gm: GamemasterDep,

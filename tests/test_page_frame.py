@@ -94,3 +94,12 @@ async def test_a_reference_entry_with_its_rail(
     main_at, rail_at = page.index('class="ref-main"'), page.index('class="ref-rail"')
     assert main_at < page.index('class="panel statblock') < rail_at
     assert page.index('class="panel ref-backlinks"') > rail_at
+
+
+@requires_corpus
+async def test_empty_lists_say_so_one_way(table: tuple[AsyncClient, StoreRegistry, str]) -> None:
+    ac, _registry, _lyra = table
+    quests = html.unescape((await ac.get("/gm/quests")).text)
+    assert '<div class="empty">' in quests and "“New quest”" in quests
+    links = html.unescape((await ac.get("/gm/world/links")).text)
+    assert '<div class="empty">' in links and "leads somewhere" in links

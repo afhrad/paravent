@@ -36,7 +36,7 @@ from app.services.factions import title_of
 from app.ui.context import Page
 from app.ui.copy_links import copy_link
 from app.ui.forms import alert, hidden
-from app.ui.home_pages import page_head
+from app.ui.home_pages import empty_state, page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
 from app.ui.map_links import OnMaps, on_maps_line
@@ -87,7 +87,7 @@ def factions_page(
                     for f in factions
                 ]
                 if factions
-                else p(class_="muted")[t("factions.empty")],
+                else empty_state("flag", t("factions.empty"), t("factions.empty_text")),
             ],
             _new(page, base, tables, examples),
         ],

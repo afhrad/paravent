@@ -178,6 +178,25 @@ class TestPages:
         assert 'value="Magierhand"' in page
         conditions = (await ac.get("/gm/glossary", params={"category": "condition"})).text
         assert ">Prone<" not in conditions  # the UI names it already
+        # One Save for the page: only what changed is written, an emptied name goes.
+        assert page.count('form="gl-save"') > 2 and page.count('id="gl-save"') == 1
+        registry.glossary.set("de", "spell", "Light", "Licht")
+        await ac.post(
+            "/glossary/terms",
+            data={
+                "lang": "de",
+                "n:spell:Mage Hand": "Magische Hand",
+                "o:spell:Mage Hand": "Magierhand",
+                "n:spell:Light": "",
+                "o:spell:Light": "Licht",
+                "n:spell:Fireball": "",
+                "o:spell:Fireball": "",
+                "next": "/gm/glossary?lang=de",
+            },
+        )
+        assert registry.glossary.term("de", "spell", "Mage Hand") == "Magische Hand"
+        assert registry.glossary.term("de", "spell", "Light") is None
+        assert registry.glossary.term("de", "spell", "Fireball") is None
 
     async def test_names_given_are_searched_and_paged(
         self, client: tuple[AsyncClient, StoreRegistry]

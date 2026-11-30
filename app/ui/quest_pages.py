@@ -36,7 +36,7 @@ from app.services.prestige import KINDS as PRESTIGE_KINDS
 from app.ui.context import Page
 from app.ui.copy_links import copy_link
 from app.ui.forms import alert, hidden
-from app.ui.home_pages import page_head
+from app.ui.home_pages import empty_state, page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
 from app.ui.map_links import OnMaps, on_maps_line
@@ -123,7 +123,7 @@ def quests_page(
                     for q in quests
                 ]
                 if quests
-                else p(class_="muted")[t("quests.empty")],
+                else empty_state("compass", t("quests.empty"), t("quests.empty_text")),
             ],
             # A new quest in a dialog, as the world's other lists make their new objects.
             tool_dialog(

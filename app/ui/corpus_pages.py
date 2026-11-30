@@ -55,7 +55,7 @@ from app.ui.layout import app_shell
 
 CORPUS_URL = "/gm/corpus"
 
-_PILL = {Severity.ERROR: "dmg", Severity.WARNING: "cond", Severity.INFO: "accent"}
+_PILL = {Severity.ERROR: "dmg", Severity.WARNING: "cond", Severity.INFO: "neutral"}
 
 
 def _when(stamp: str) -> str:

@@ -40,7 +40,7 @@ from app.services.followers import (
 )
 from app.ui.context import Page
 from app.ui.forms import alert, hidden, notice
-from app.ui.home_pages import page_head
+from app.ui.home_pages import empty_state, page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
 from app.ui.shop_pages import coin_text
@@ -109,7 +109,7 @@ def followers_page(
                     ]
                 ]
                 if followers
-                else p(class_="muted")[t("followers.none")],
+                else empty_state("users", t("followers.none"), t("followers.none_text")),
             ],
             section(class_="panel follower-new")[
                 div(class_="panel-head")[h2[t("followers.add")]],

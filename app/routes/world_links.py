@@ -43,7 +43,7 @@ from app.ui.context import Page
 from app.ui.encounter_pages import encounter_url
 from app.ui.faction_pages import factions_url
 from app.ui.forms import hidden, notice
-from app.ui.home_pages import page_head
+from app.ui.home_pages import empty_state, page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
 from app.ui.library_links import (
@@ -272,7 +272,7 @@ def deleted_worlds_page(page: Page, trashed: Sequence[TrashedObject]) -> Element
         page,
         t("world.deleted_title"),
         div(class_="links-page")[
-            page_head(t("gm.eyebrow"), t("world.deleted_title"), t("world.deleted_lede")),
+            page_head(t("area.world"), t("world.deleted_title"), t("world.deleted_lede")),
             section(class_="links-text links-unused panel")[
                 ul(class_="links-unused-list")[
                     [
@@ -317,11 +317,15 @@ def links_page(
         t("links.title"),
         div(class_="links-page")[
             page_head(
-                world_name,
+                t("area.world"),
                 t("links.title"),
-                t.plural("links.lede", count) if count else t("links.none"),
+                t.plural("links.lede", count) if count else "",
             ),
             notice(message),
+            # Nothing to mend: said as plainly as a list with nothing in it.
+            empty_state("circle-check", t("links.none"), "")
+            if not count and not unused and not trashed
+            else None,
             [_text_section(page, c) for c in checked],
             _unused_section(page, unused) if unused else None,
             _trash_section(page, trashed, naming or Counter()) if trashed else None,

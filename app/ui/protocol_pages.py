@@ -147,7 +147,7 @@ def toast_cards(page: Page, shown: Sequence[Shown]) -> Element:
                 data_cue=_toast_cue(page, entry),
                 tabindex="0",
             )[
-                div(class_="log-result mono")[_result(entry)],
+                _result_box(entry),
                 div(class_="log-body")[
                     div(class_="log-who")[
                         b[entry.subject_name or entry.actor_name],
@@ -300,7 +300,7 @@ def _row(page: Page, shown: Shown) -> Element:
         marks.append(span(class_="log-mark gm", title=t("protocol.gm_only"))[icon("eye-off", "xs")])
     menu = f"/menu/log/{entry.id}" + ("?reveal=1" if shown.revealable else "")
     return li(class_=" ".join(c for c in classes if c), data_menu=menu)[
-        div(class_="log-result mono")[_result(entry)],
+        _result_box(entry),
         div(class_="log-body")[
             div(class_="log-who")[
                 span(class_="log-time mono")[entry.at.astimezone().strftime("%H:%M")],
@@ -339,6 +339,15 @@ def _reveal(page: Page, entry: ProtocolEntry) -> Element:
             icon("eye", "xs"), span[t("protocol.reveal")]
         ],
     ]
+
+
+def _result_box(entry: ProtocolEntry) -> Element:
+    """The number at the row's start; an entry without one (a turn, a note) keeps the
+    column, empty and unframed, rather than a box holding a dot."""
+    shown = _result(entry)
+    if shown == "·":
+        return div(class_="log-result mono is-empty", aria_hidden="true")
+    return div(class_="log-result mono")[shown]
 
 
 def _result(entry: ProtocolEntry) -> str:

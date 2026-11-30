@@ -456,3 +456,11 @@
     });
   }, true);
 })();
+
+// A panel that is open on a desktop folds to its title on a phone (What's new): the
+// page's own content comes first there.
+(function () {
+  'use strict';
+  if (!window.matchMedia('(max-width: 640px)').matches) return;
+  document.querySelectorAll('details[data-fold-on-phone][open]').forEach(function (d) { d.open = false; });
+})();

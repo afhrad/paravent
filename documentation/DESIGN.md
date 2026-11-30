@@ -168,6 +168,25 @@ Rules:
 
 (A 236px desktop rail was on this list; the app has no rail, §3.)
 
+> **As built (2026-11-30).** The measurements are held in `static/css/app.css`:
+>
+> - **Touch** (`@media (pointer: coarse)`): small buttons, menu summaries, fields and
+>   selects are 44 px high; a chip inside a line of text (a dice roll, a side's switch, a
+>   log filter) keeps its size and gets an invisible tap area around it (`::after`), so
+>   the text does not spread. The X-card on the safety page is wide and 56 px tall.
+> - **The type scale**: every size the app writes is a token — `--fs-label` 11 (small-caps
+>   labels only), `--fs-meta` 12 (a count, a caption), `--fs-small` 13, `--fs-body` 14,
+>   `--fs-text` 15 (prose), `--fs-input` 16, `--fs-lead` 17, `--fs-h3` 20, `--fs-h2` 22,
+>   `--fs-h1` 26; display numbers above that keep their own size. Themes may restyle.
+> - **Radii**: `--r-sm`, `--r`, `--r-lg` and 999 px for pills and bars; no other value.
+> - **Figures**: tabular on the whole page (`body`); the sheet's stat tiles in the mono face.
+> - **Hit points**: neutral while whole, red (damage) when bloodied and stronger when
+>   critical, on the tracker's rows, the players' fight view and the sheet's bar.
+> - **Headings**: two levels — a section of the page (a panel's h2, a list's section
+>   title) in the display face, and inside it a small-caps `.eyebrow` label.
+> - **Empty**: every empty list says so with `empty_state`, its text naming the button
+>   that fills it; a check with nothing to report says that too.
+
 ---
 
 ## 3. Layout
