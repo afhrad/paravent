@@ -1,5 +1,10 @@
 [
  {
+  "at": "2026-11-30T08:37:17+01:00",
+  "en": "Numbers look the same on the sheet, the party cards and the character wizard, and books and adventures page between chapters the same way, from the top of a long chapter too.",
+  "de": "Zahlen sehen auf dem Bogen, den Gruppenkarten und im Charakter-Assistenten gleich aus, und Bücher wie Abenteuer blättern gleich zwischen Kapiteln, bei langen Kapiteln auch von oben."
+ },
+ {
   "at": "2026-11-30T08:11:43+01:00",
   "en": "Buttons and fields are sized for a fingertip on phones and tablets, the glossary has one Save for the whole page, and the wizard's choices are clearly framed again. Hit points read neutral until a creature is hurt, then red.",
   "de": "Schaltflächen und Felder sind auf Handy und Tablet fingergerecht, das Glossar hat einen Speichern-Knopf für die ganze Seite, und die Auswahl im Charakter-Assistenten ist wieder klar umrandet. Trefferpunkte bleiben neutral, bis eine Kreatur verletzt ist, dann rot."
@@ -293,10 +298,5 @@
   "at": "2026-11-20T14:27:17+01:00",
   "en": "The treasure page is laid out for editing: items and coins together, a wide notes editor, sharing out and rolling beside them.",
   "de": "Die Schatzseite ist zum Bearbeiten neu geordnet: Gegenstände und Münzen zusammen, ein breiter Notizeditor, Verteilen und Auswürfeln daneben."
- },
- {
-  "at": "2026-11-20T14:14:52+01:00",
-  "en": "Right after deleting something, Undo brings it back; what lies in the trash longer than 30 days is now erased.",
-  "de": "Direkt nach dem Löschen holt „Rückgängig“ es zurück; was länger als 30 Tage im Papierkorb liegt, wird nun endgültig entfernt."
  }
 ]
