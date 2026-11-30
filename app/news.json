@@ -1,5 +1,10 @@
 [
  {
+  "at": "2026-11-30T07:40:20+01:00",
+  "en": "Every page now has the same header and a width that suits it: lists use the whole desktop, help and the journal read in a comfortable column, and every delete asks one clear question first. Reference entries show what links to them beside the entry.",
+  "de": "Jede Seite hat jetzt denselben Kopf und eine passende Breite: Listen nutzen den ganzen Bildschirm, Hilfe und Journal lesen sich in einer angenehmen Spalte, und jedes Löschen stellt zuerst eine klare Frage. Nachschlageeinträge zeigen daneben, was auf sie verweist."
+ },
+ {
   "at": "2026-11-29T22:24:10+01:00",
   "en": "Lock a pin, name or road, or the whole map, so nothing moves while you pan; hovering a pin shows its picture; the map screen has one tidy toolbar and fills the window.",
   "de": "Pins, Namen und Straßen lassen sich sperren, oder gleich die ganze Karte, damit beim Verschieben nichts mitwandert; beim Überfahren zeigt ein Pin sein Bild; die Kartenansicht hat eine aufgeräumte Werkzeugleiste und füllt das Fenster."
@@ -293,10 +298,5 @@
   "at": "2026-11-20T13:50:20+01:00",
   "en": "Claude can see what was deleted lately and restore what it removed from its own drafts.",
   "de": "Claude sieht, was kürzlich gelöscht wurde, und kann wiederherstellen, was es aus seinen eigenen Entwürfen entfernt hat."
- },
- {
-  "at": "2026-11-20T13:50:15+01:00",
-  "en": "Deleted chapters and adventures can be restored for 30 days under Check links, with what was deleted along with them; a link to something deleted lately offers to restore it.",
-  "de": "Gelöschte Kapitel und Abenteuer lassen sich 30 Tage lang unter „Links prüfen“ wiederherstellen, mitsamt dem, was mit ihnen gelöscht wurde; ein Link auf kürzlich Gelöschtes bietet an, es wiederherzustellen."
  }
 ]
