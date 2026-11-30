@@ -53,9 +53,10 @@ class TestPrices:
         spend = spend_of(answer("claude-sonnet-5-5", iterations=parts))
         assert spend.usd == pytest.approx(4 + 2 + 10) and spend.requests == 1
 
-    def test_an_unknown_model_is_counted_not_priced(self) -> None:
+    def test_an_unknown_model_is_counted_at_the_dearest_price(self) -> None:
+        # Marked, and priced as the dearest model: the budget must hold for it too.
         spend = spend_of(answer("claude-future-9", input_tokens=500, output_tokens=20))
-        assert spend.usd == 0 and spend.unpriced == 520
+        assert spend.unpriced == 520 and spend.usd == pytest.approx((500 * 10 + 20 * 50) / 1e6)
         assert spend_of(SimpleNamespace()).requests == 0  # no usage at all
 
 

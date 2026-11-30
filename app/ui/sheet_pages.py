@@ -2170,12 +2170,14 @@ def _right(page: Page, sheet: Sheet) -> Element:
 
 
 def _head(page: Page, sheet: Sheet, *, file_label: str | None) -> Element:
+    """The name, its line and the sheet's tools; for the gamemaster, which file holds the
+    character is the name's title (to edit it by hand), not a line of its own."""
     t = page.t
     pc = sheet.character
     return header(class_="cs-head")[
         token(page.token_of("character", pc.world_id, pc.id), "lg"),
         div(class_="cs-who")[
-            h1(class_="cs-name")[pc.name or t("play.unnamed")],
+            h1(class_="cs-name", title=file_label)[pc.name or t("play.unnamed")],
             span(class_="cs-summary")[
                 summary_line(page, sheet.character) if sheet.summary else t("play.not_started")
             ],
@@ -2227,7 +2229,6 @@ def _head(page: Page, sheet: Sheet, *, file_label: str | None) -> Element:
                 span(class_="dot"), span[t("sheet.live")]
             ],
         ],
-        p(class_="cs-file mono")[file_label] if file_label else None,
     ]
 
 

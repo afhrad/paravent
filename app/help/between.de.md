@@ -48,7 +48,8 @@ stehen auf seiner Seite.
   Deine Notizen, und wohin eine Nadel führt, bleiben bei dir. Sie bekommen einen Toast,
   der die Karte öffnet.
 - **Bild** zeichnet den sichtbaren Ausschnitt oder die ganze Karte mit den angehakten
-  Ebenen: zum Herunterladen, oder als Handout ins Journal der Charaktere.
+  Ebenen, der Spur der Gruppe und ihrem Standort: zum Herunterladen, oder als Handout ins
+  Journal der Charaktere. Ein geteiltes Bild lässt weg, was die Spieler nicht lesen dürfen.
 - **Kartenstil** legt fest, wie alle Karten dieser Welt gezeichnet werden: eigene
   Namensstile (Farbe, Schrift, Großbuchstaben, Sperrung) neben den vier eingebauten, die
   Farbe des Hexrasters, die Namen der Nadeln und Symbol und Farbe jeder Art von Nadel.

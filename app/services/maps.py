@@ -178,13 +178,16 @@ class MapService:
         entry_name: Callable[[str], str | None] | None = None,
         log: Callable[[Iterable[ProtocolEntry]], None] | None = None,
         name_styles: Callable[[str], dict[str, float]] | None = None,
+        players_read: Callable[[str, str], bool] | None = None,
     ) -> None:
         """Bind to the library, the adventures (for scopes), the tile cache, and the
         largest picture taken; ``entry_name`` names an entry of the books from its
         ``category|name|source``, or None when there is none; ``log`` appends to the
         world's log (documentation/PROTOCOL.md); ``name_styles`` the name styles of a
         world's maps and their text heights (documentation/MAPS.md §7b), the four built
-        in without it."""
+        in without it; ``players_read`` whether every player of a world (by id) may read
+        an entry of the books (by ``category|name|source``), as no character owns it.
+        """
         self._store = store
         self._adventures = adventures
         self._tiles = tiles
@@ -192,6 +195,7 @@ class MapService:
         self._entry_name = entry_name
         self._log = log
         self._name_styles = name_styles
+        self._players_read = players_read
 
     @property
     def tiles(self) -> MapTiles:
@@ -446,9 +450,17 @@ class MapService:
         if kind in ("handout", "session"):
             # Whom a handout went to, what the gamemaster noted of a day: theirs alone.
             return False
+        if kind == "reference":
+            # A pin to an entry players may not read (a monster, a magic item) names it
+            # to the gamemaster alone (documentation/PLAYER-VIEW.md).
+            world_id = found.scope.world_id
+            if self._players_read is None or not self._players_read(world_id, target):
+                return False
         if kind == "quest":
+            # Every player of the world sees the map: a quest of particular characters
+            # stays off it, as it stays out of the other players' journals.
             quest = self._store.quests.find(target)
-            if quest is None or not quest.shown:
+            if quest is None or not quest.shown or quest.characters:
                 return False
         return self.shows(found, kind, target)
 

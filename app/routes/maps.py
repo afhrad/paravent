@@ -758,19 +758,30 @@ def _picture(
     whole: str,
     layers: list[str],
     grid: str,
+    for_players: bool = False,
+    trail: str = "",
+    party: str = "",
 ) -> bytes:
     """The map drawn as one picture (documentation/MAPS.md §9b): the part in view, or
-    the whole; the roads, names and pins of the layers chosen; the grid if asked."""
+    the whole; the roads, names and pins of the layers chosen; the grid if asked.
+    ``for_players`` (a handout) leaves out every pin players may not read, whatever its
+    layer: a hidden quest's name, a handout's, a session's; the party's ``trail`` only when
+    the players see it. ``party`` draws where the party is."""
     source = registry.world_maps.source(found)
     if source is None:
         raise HTTPException(status_code=404)
     numbers = [_number(v) for v in area]
     box = None if whole or None in numbers else [v for v in numbers if v is not None]
     chosen = set(layers)
+    seen = (
+        {p.id for p in found.pins if registry.world_maps.players_see(found, p.kind, p.target)}
+        if for_players
+        else None
+    )
     marks = [
         Mark(pin.x, pin.y, pin.label or pin.name, pin.kind)
         for pin in _pins(page, registry, found)
-        if pin.layer in chosen and not pin.gone
+        if pin.layer in chosen and not pin.gone and (seen is None or pin.id in seen)
     ]
     across = registry.world_maps.hex_px(found)
     hexes = (
@@ -791,6 +802,10 @@ def _picture(
         routes=[r for r in found.routes if r.layer in chosen],
         hexes=hexes,
         style=registry.map_styles.of(found.scope.world_id),
+        trail=[leg.points for leg in found.trail]
+        if trail and (found.trail_players or not for_players)
+        else (),
+        party=(found.party.x, found.party.y) if party and found.party is not None else None,
     )
 
 
@@ -810,6 +825,8 @@ async def map_picture(
     whole: Annotated[str, Form()] = "",
     layers: Annotated[list[str] | None, Form()] = None,
     grid: Annotated[str, Form()] = "",
+    trail: Annotated[str, Form()] = "",
+    party: Annotated[str, Form()] = "",
 ) -> Response:
     """The map drawn as one picture with what lies on the layers chosen, to download."""
     found = registry.world_maps.with_layers(_map(registry, map_id).id)
@@ -822,6 +839,8 @@ async def map_picture(
         whole=whole,
         layers=layers or [],
         grid=grid,
+        trail=trail,
+        party=party,
     )
     return Response(
         data,
@@ -840,6 +859,8 @@ async def map_handout(
     whole: Annotated[str, Form()] = "",
     layers: Annotated[list[str] | None, Form()] = None,
     grid: Annotated[str, Form()] = "",
+    trail: Annotated[str, Form()] = "",
+    party: Annotated[str, Form()] = "",
     title: Annotated[str, Form()] = "",
     characters: Annotated[list[str] | None, Form()] = None,
 ) -> Response:
@@ -855,6 +876,9 @@ async def map_handout(
         whole=whole,
         layers=layers or [],
         grid=grid,
+        trail=trail,
+        party=party,
+        for_players=True,
     )
     try:
         made = registry.handouts.share_picture(

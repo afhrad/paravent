@@ -189,7 +189,8 @@ Work in this order:
    `check_world`: a rename in the draft can leave other texts of the world pointing at the
    old name. Report what is outside your draft; do not change it. If the gamemaster
    gave the draft maps (`list_maps` with its id), pin its places, and where the story
-   happens, with `pin_on_map`, on the names written on the map where they match.
+   happens, with `pin_on_map`, on the names written on the map where they match, and put
+   the party where the adventure starts with `place_party`.
 10. Finish with a short report: the premise in two sentences, the chapters, the NPCs, the
    fights with their difficulty, and anything you could not resolve.
 

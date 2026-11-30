@@ -337,6 +337,7 @@ class StoreRegistry:
             entry_name=self._entry_name,
             log=self.protocol.append,
             name_styles=self.map_styles.heights,
+            players_read=self._players_read,
         )
 
     @cached_property
@@ -356,6 +357,24 @@ class StoreRegistry:
         except EntryNotFound:
             return None
         return str(getattr(entry, "name", name)) if entry is not None else None
+
+    def _players_read(self, world_id: str, ident: str) -> bool:
+        """Whether every player of the world may read an entry of the books named
+        ``category|name|source``: a kind players read, from the world's player books, a
+        magic item only once a character has it (so never here)."""
+        world = self.gamestate.worlds.find(world_id)
+        category, _, rest = ident.partition("|")
+        name, _, source = rest.partition("|")
+        if world is None or not category or not name:
+            return False
+        try:
+            entry = self.compendium.find(category, name, source or None)
+        except EntryNotFound:
+            return False
+        if entry is None:
+            return False
+        groups = {b.code.upper(): b.group for b in self.books.books}
+        return reader_for([], [world], groups).readable(category, entry)
 
     @cached_property
     def instructions(self) -> WorldInstructionService:

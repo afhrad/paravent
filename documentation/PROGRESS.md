@@ -1347,6 +1347,21 @@ Status legend: **[x]** done · **[~]** partially done · **[ ]** not started
       layer; its other edits stay open. **Lock map** in the toolbar does it for the whole
       map, so panning never drags a pin or a name; a pin's hover card shows its title
       image, cover or map thumbnail above its token
+- [x] **Maps reviewed, the party in pictures and for Claude** (2026-11-30, MAPS.md §9,
+      §9b, §9c): a review of the map work found no leak in the players' routes, and these
+      mended — a picture handed to characters drew pins players may not read (now left
+      out, the trail too unless shown); a quest of particular characters showed on a map
+      every player sees; an entry of the books showed without the player books' check;
+      the names of frames, roads and trail legs reached the page as markup (now text); a
+      model without a price escaped the month's budget (now counted at the dearest rate).
+      The picture draws the party and its trail when ticked. Claude reads where the party
+      is and its trail (`list_maps`) and starts it on a draft's map (`place_party`). The
+      players' map on a phone: no "No scale yet", a shorter map box
+- [x] **Tidying** (2026-11-30): 17 CSS classes nothing used removed, near-twin breakpoints
+      merged (767 → 760, 600 → 640, 1180 → 1199, 999/1000 → 1023/1024); the chapter
+      editor's Save sticks to the screen's foot while its form is in view; the sheet and
+      the party cards share one hit point form; the sheet's file path is the name's title
+      for the gamemaster, not a line of its own
 - [x] **The unification's leftovers** (2026-11-30, DESIGN.md §2 *As built*): one stat
       tile for the sheet, the party cards and the wizard (four looks before); one pager for
       books and adventures (`app/ui/pager.py`); the wizard, level-up and prepare spells on

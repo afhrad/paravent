@@ -1195,6 +1195,17 @@ class TestClaudePins:
             )
             assert await call(mcp, "remove_map_pin", map_id=fens.id, pin_id=note["id"])
             assert len(service.get(fens.id).pins) == 1
+            # The party starts where the draft says, on the draft's map, with no trail;
+            # the world's maps tell where it is, and keep it where the gamemaster put it.
+            service.move_party(realm.id, 5, 5, at=0)
+            started = await call(mcp, "place_party", map_id=fens.id, at_label="Mirewick")
+            assert started["party"]["x"] == 300 and started["trail"] == []
+            assert started["party"]["since"].startswith("day ")
+            assert "can be read, not changed" in await refused(
+                mcp, "place_party", map_id=realm.id, x=1, y=1
+            )
+            seen = (await call(mcp, "list_maps", world_id=world_id))[0]
+            assert (seen["party"]["x"], seen["party"]["y"]) == (5, 5)
 
 
 class TestCacheGone:
@@ -1270,6 +1281,63 @@ class TestCacheGone:
         assert tiles.job(big.id) is failed  # not tried again
         page = await raw.get(f"/gm/maps/{big.id}")
         assert page.status_code == 200 and tiles.job(big.id) is not failed
+
+
+class TestWhatPlayersMaySee:
+    async def test_a_pin_names_only_what_every_player_reads(
+        self,
+        table: Table,  # noqa: F811
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        from app.models.gamestate import Quest
+        from app.routes import maps as map_routes
+        from app.services.i18n import UiCatalogue
+        from app.ui.context import Page
+
+        _raw, facts = table
+        registry = _registry(facts)
+        service = registry.world_maps
+        world_id = facts["world"].id
+        registry.table.select(world_id)
+        realm = service.with_layers(_map(registry, world_id, "Realm").id)
+        store = registry.gamestate
+        lyra = facts["ids"][0]
+        mine = store.quests.create(
+            Quest(world_id=world_id, name="Lyra's Oath", shown=True, characters=[lyra])
+        )
+        party = store.quests.create(Quest(world_id=world_id, name="The Bell", shown=True))
+        hidden = store.quests.create(Quest(world_id=world_id, name="Secret", shown=False))
+        # A quest of one character stays off a map every player sees; the party's shows.
+        assert not service.players_see(realm, "quest", mine.id)
+        assert service.players_see(realm, "quest", party.id)
+        # A monster is the gamemaster's; a rule of the handbook every player reads.
+        assert not service.players_see(realm, "reference", "monster|Goblin|MM")
+        assert service.players_see(realm, "reference", "condition|Prone|PHB")
+        # A picture handed out leaves out what players may not read, on any layer.
+        names = next(layer.id for layer in realm.layers if layer.players)
+        for x, target in ((10, party.id), (20, hidden.id)):
+            service.add_pin(realm.id, x=x, y=10, kind="quest", target=target, layer=names)
+        drawn: dict[str, list[str]] = {}
+
+        def capture(*_args: Any, marks: Any = (), **_kw: Any) -> bytes:
+            drawn["marks"] = [m.text for m in marks]
+            return b""
+
+        monkeypatch.setattr(map_routes, "render", capture)
+        found = service.with_layers(realm.id)
+        page = Page(t=UiCatalogue().translator("en"))
+        for players, expected in ((False, {"The Bell", "Secret"}), (True, {"The Bell"})):
+            map_routes._picture(
+                page,
+                registry,
+                found,
+                area=[],
+                whole="1",
+                layers=[names],
+                grid="",
+                for_players=players,
+            )
+            assert set(drawn["marks"]) == expected, players
 
 
 class TestEveryKind:
@@ -1787,6 +1855,24 @@ class TestMapStyle:
         await raw.post(f"/gm/maps/{coast.id}/style", data={"action": "reset"})
         page = html.unescape((await raw.get(f"/gm/maps/{coast.id}")).text)
         assert "map-label-kingdom" not in page and "#i-castle" not in page
+
+    def test_the_picture_draws_the_party_and_its_trail(self, tmp_path: Path) -> None:
+        from app.services.map_picture import PARTY_COLOUR, TRAIL_COLOUR, render
+
+        source = tmp_path / "coast.png"
+        source.write_bytes(picture(1000, 500))
+        plain = render(source, 10**8, area=(0, 0, 1000, 500))
+        drawn = render(
+            source,
+            10**8,
+            area=(0, 0, 1000, 500),
+            trail=[[[100, 100], [600, 100]]],
+            party=(800, 300),
+        )
+        assert drawn != plain
+        image = Image.open(io.BytesIO(drawn)).convert("RGB")
+        assert image.getpixel((800, 300)) == PARTY_COLOUR  # the marker's middle
+        assert image.getpixel((100, 100)) == TRAIL_COLOUR  # the trail's first dot
 
     def test_the_picture_follows_the_style(self, tmp_path: Path) -> None:
         from app.models.gamestate import MapLabel, MapNameStyle, MapStyle

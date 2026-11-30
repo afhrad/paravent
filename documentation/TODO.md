@@ -14,37 +14,38 @@ Nothing agreed is waiting; see the proposals below.
 
 Paused 2026-11-22 while the user playtests; their findings come first.
 
-Proposed 2026-11-27, after the party anywhere:
+Proposed 2026-11-29 after the UI audit, built 2026-11-29 and 2026-11-30 (PROGRESS.md).
+One piece left: the tracker's damage form keeps its own, larger design; the sheet and the
+party cards share one hit point form.
 
-1. **A review pass over the day's map work (S–M).** Pins to every kind, *On the map*,
-   the players' toast, the trail, the party, the finder and the budget were all built
-   on one day; a read-through for bugs and leaks to players before playtesting them.
-2. **The trail and the party in the map's picture (S).** *Picture* (download or handout,
-   MAPS.md §9b) draws pins, names, roads and the grid, but not the trail or the party.
-3. **The players' map on a phone (S).** The toolbar has grown (ruler, finder) and the
-   layer panel has more rows; a pass at phone width over `/maps/<id>`.
-4. **Claude and the party (S).** MCP tools to read where the party is and its trail, and
-   to move it, so a drafted adventure can start the party somewhere.
+Proposed 2026-11-30, with the audit's list done:
 
-Proposed 2026-11-29, after a UI audit of 215 screens (170 gamemaster, 45 player; every
-screen crawled from the demo table, shot at 1440 and 390 px, measured, reviewed). No phone
-screen scrolls sideways, no script errors. The bugs it found are fixed (PROGRESS.md);
-the unification in steps (the frame, 6–8, built 2026-11-29: PROGRESS.md):
-
-6. **Left over from the page frame (S).** The chapter editor's save as a sticky bar (it
-   still sits above the Cover and Images panels). `.pv-page` (the players' fight view,
-   640 px) and the sheet keep their own widths by design.
-9. **Left over from the unification (S).** One hit point control for the sheet and the
-   tracker (two designs); the sheet's header still prints its file's path.
-14. **Clean-up (S).** 136 CSS classes are named nowhere in the code; some are composed at
-    runtime (`md-*`, `map-route-*`, `map-label-*`), the rest look dead (`cb-log-*`,
-    `drawer*`, `m-tabs`, `masthead`, `nav-r1/2`). 30 breakpoints, near-twins among
-    them (760/767, 1023/1024, 640/600): settle on 640, 1024, 1280.
+1. **The other themes and dark mode (S–M).** The audit and every check since ran in the
+   Tome theme, light mode. One crawl of all screens in the Paravent theme and in dark mode
+   each: the type tokens, chips, hit point colours, the destructive button, the tiles.
+2. **Fresh website screenshots (S).** paravent.org still shows the old layout (narrow
+   columns, old headers, the old map toolbar): `website/shots.py`, then the build.
+3. **An accessibility pass (M).** Keyboard order and focus rings, contrast of the muted
+   text and the label size, names on icon-only buttons (the map toolbar below 1200 px,
+   More), screen-reader names in the tracker and the sheet.
+4. **The tracker's damage form (S).** The last design the audit left: in line with the
+   sheet's and party cards' hit point form, larger for the fight.
+5. **A performance look (S–M).** `app.css` is ~4,000 lines and reference pages are heavy:
+   page weight and render time of the largest screens, trimmed where it pays.
 
 Not chosen 2026-11-27: **explored hexes** (marking hexes of a grid explored, the players
 seeing only those clear). The user said to ignore it.
 
 ## Known compromises
+
+- **The month's Claude budget can be overshot** by the requests already in flight: it is
+  asked before each, and a run sends up to four drafting and three suggestion batches at
+  once (about $0.64 of output each at most). A request that fails after tokens were billed
+  is not counted. (Review of 2026-11-30.)
+- **Map pins, from the same review, within the spec:** a character pin may point at a
+  character of another world; the party's data names the road it stands on even when the
+  road lies on a layer the players do not see (an id and numbers); a trail the players see
+  traces the shape of a hidden road.
 
 - **The Undo bar hides every other notice on its page** (`main:has(.undo-notice)`). Since
   a delete from a context menu returns to the page it was asked from (2026-11-21), that

@@ -283,6 +283,8 @@
     return fetch(url, { method: 'POST', body: data, credentials: 'same-origin' });
   }
 
+  // Names go into the page as text, never as markup: a tooltip given a string would be
+  // read as HTML by Leaflet.
   function node(tag, attrs, children) {
     var n = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
@@ -777,7 +779,7 @@
       L.latLngBounds(toLatLng(f.x, f.y + f.height), toLatLng(f.x + f.width, f.y)),
       { className: 'map-frame', weight: 2 }
     ).addTo(map);
-    rect.bindTooltip(f.name, { permanent: true, direction: 'center', className: 'map-frame-name' });
+    rect.bindTooltip(node('span', { text: f.name }), { permanent: true, direction: 'center', className: 'map-frame-name' });
     var open = node('a', { href: f.url, 'class': 'btn btn-sm btn-primary', text: words.go_to_map });
     var unframe = player ? null : node('form', { method: 'post', action: '/gm/maps/' + f.id + '/frame/clear' }, [
       node('input', { type: 'hidden', name: 'next', value: location.pathname }),
@@ -1036,7 +1038,7 @@
         card.setLatLng(e.latlng).setContent(routeCard(route)).openOn(map);
       });
       if (route.name && i === Math.floor(route.stretches.length / 2)) {
-        line.bindTooltip(route.name, { permanent: true, direction: 'center',
+        line.bindTooltip(node('span', { text: route.name }), { permanent: true, direction: 'center',
           className: 'map-route-name' });
       }
     });
@@ -1127,7 +1129,7 @@
       if (leg.points.length < 2) return;
       L.polyline(leg.points.map(function (p) { return toLatLng(p[0], p[1]); }), {
         pane: 'trail', className: 'map-trail', interactive: true
-      }).bindTooltip(leg.text, { sticky: true }).addTo(trailGroup);
+      }).bindTooltip(node('span', { text: leg.text }), { sticky: true }).addTo(trailGroup);
     });
   }
   function showTrail() {

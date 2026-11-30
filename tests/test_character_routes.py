@@ -99,7 +99,8 @@ class TestAccess:
         self, client: AsyncClient, torvald: PlayerCharacter
     ) -> None:
         await login(client, "alice")
-        assert "cs-file" not in (await client.get(f"/characters/{torvald.id}")).text
+        text = (await client.get(f"/characters/{torvald.id}")).text
+        assert f"torvald-{torvald.id}.json" not in text
 
     async def test_anonymous_is_sent_to_login(
         self, client: AsyncClient, torvald: PlayerCharacter

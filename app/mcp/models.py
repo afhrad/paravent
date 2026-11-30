@@ -988,6 +988,26 @@ class MapLabelInfo(BaseModel):
     y: float
 
 
+class MapPartyInfo(BaseModel):
+    """Where the party is on a map: a spot in its pixels, the road it is on if any, and
+    when it got there by the world's clock."""
+
+    x: float
+    y: float
+    road: str | None = Field(None, description="The road it stands on, by name, if any")
+    since: str = Field(description="When it got there: the world's day and time")
+
+
+class MapTrailLegInfo(BaseModel):
+    """One journey of the party on the map, oldest first."""
+
+    start: list[float] = Field(description="Where it set out, x and y in pixels")
+    end: list[float] = Field(description="Where it stopped")
+    set_out: str = Field(description="The world's day and time it set out")
+    arrived: str = Field(description="The world's day and time it stopped")
+    miles: float
+
+
 class MapInfo(BaseModel):
     """A map of a world or an adventure, as far as words can say: its size in pixels,
     its scale, the names written on it and its pins. Claude cannot see the picture; the
@@ -1008,3 +1028,7 @@ class MapInfo(BaseModel):
     labels: list[MapLabelInfo]
     pins: list[MapPinInfo]
     roads: list[str] = Field(description="The roads, trails and rivers drawn on it, by name")
+    party: MapPartyInfo | None = Field(None, description="Where the party is on this map")
+    trail: list[MapTrailLegInfo] = Field(
+        default_factory=list, description="Where the party went on this map, oldest first"
+    )

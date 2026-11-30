@@ -41,8 +41,9 @@ The **Session** button on the party view opens the session page.
   *Maps*. They see only the layers marked *Players see it* (under a layer's ⋯): a new map
   shows them its names and roads, not its places and notes. Your notes, and where a pin
   leads, stay yours. They get a toast that opens the map.
-- **Picture** draws the part in view, or the whole map, with the layers you tick: download
-  it, or share it with characters as a handout in their journal.
+- **Picture** draws the part in view, or the whole map, with the layers you tick, the
+  party's trail and where the party is: download it, or share it with characters as a
+  handout in their journal. A shared picture leaves out whatever the players may not read.
 - **Map style** sets how all maps of this world are drawn: your own name styles (colour,
   font, capitals, spacing) beside the four built in, the hex grid's colour, the pins' names,
   and each kind of pin's icon and colour. Hovering a pin shows its token, its title image

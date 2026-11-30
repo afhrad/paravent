@@ -18,8 +18,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from app.mcp.common import current_or, tool_errors
-from app.mcp.models import MapInfo, MapLabelInfo, MapPinInfo
+from app.mcp.models import MapInfo, MapLabelInfo, MapPartyInfo, MapPinInfo, MapTrailLegInfo
 from app.models.gamestate import MapPin, WorldMap
+from app.services.clock import day_of, time_of
 from app.services.maps import FEET_PER_MILE, PIN_KINDS, MapError
 
 if TYPE_CHECKING:
@@ -62,6 +63,18 @@ def register_maps(server: MCPServer, stores: Callable[[], StoreRegistry]) -> Non
             layer=layers.get(pin.layer, ""),
         )
 
+    def when(minute: int) -> str:
+        return f"day {day_of(minute)}, {time_of(minute)}"
+
+    def party_info(found: WorldMap) -> MapPartyInfo | None:
+        spot = found.party
+        if spot is None:
+            return None
+        road = next((r.name for r in found.routes if r.id == spot.route), None)
+        return MapPartyInfo(
+            x=round(spot.x, 1), y=round(spot.y, 1), road=road or None, since=when(spot.at)
+        )
+
     def map_info(found: WorldMap) -> MapInfo:
         scale = found.scale
         return MapInfo(
@@ -79,6 +92,18 @@ def register_maps(server: MCPServer, stores: Callable[[], StoreRegistry]) -> Non
             ],
             pins=[pin_info(found, p) for p in found.pins],
             roads=[r.name for r in found.routes if r.name],
+            party=party_info(found),
+            trail=[
+                MapTrailLegInfo(
+                    start=[round(v, 1) for v in leg.points[0]],
+                    end=[round(v, 1) for v in leg.points[-1]],
+                    set_out=when(leg.started),
+                    arrived=when(leg.ended),
+                    miles=leg.miles,
+                )
+                for leg in found.trail
+                if leg.points
+            ],
         )
 
     @server.tool()
@@ -92,7 +117,8 @@ def register_maps(server: MCPServer, stores: Callable[[], StoreRegistry]) -> Non
     ) -> list[MapInfo]:
         """The gamemaster's maps of a world, or of one adventure: each map's size in
         pixels, its scale, the names written on it (where its towns, rivers and regions
-        are) and its pins. Pin on the maps of your own draft with `pin_on_map`."""
+        are), its pins, where the party is and where it went. Pin on the maps of your own
+        draft with `pin_on_map`; start the party on one with `place_party`."""
         registry = stores()
         with tool_errors():
             if adventure_id:
@@ -224,3 +250,33 @@ def register_maps(server: MCPServer, stores: Callable[[], StoreRegistry]) -> Non
         except MapError as exc:
             raise ToolError(str(exc)) from exc
         return "Removed."
+
+    @server.tool()
+    def place_party(
+        map_id: str,
+        at_label: Annotated[
+            str,
+            Field(description="Put it on a name the gamemaster wrote on the map (`list_maps`)"),
+        ] = "",
+        x: Annotated[float | None, Field(description="Or where: pixels from the left")] = None,
+        y: Annotated[float | None, Field(description="and pixels from the top")] = None,
+    ) -> MapInfo:
+        """Put the party where your draft starts it, on one of the draft's own maps: on a
+        name written there, or at a spot in its pixels, at the world's current time. The
+        world's maps keep the party where the gamemaster put it."""
+        registry = stores()
+        found = mine(map_id)
+        if at_label:
+            wanted = at_label.strip().casefold()
+            label = next((lab for lab in found.labels if lab.text.casefold() == wanted), None)
+            if label is None:
+                written = ", ".join(sorted({lab.text for lab in found.labels})) or "none"
+                raise ToolError(f"No name “{at_label}” is written on the map. Written: {written}.")
+            x, y = label.x, label.y
+        if x is None or y is None:
+            raise ToolError("Say where: `at_label`, or `x` and `y` in the map's pixels.")
+        minute = registry.clock.of(found.scope.world_id).minute
+        with tool_errors():
+            # A start, not a journey: no trail from wherever it stood before.
+            registry.world_maps.move_party(found.id, x, y, at=minute, trail=False)
+        return map_info(registry.world_maps.with_layers(found.id))

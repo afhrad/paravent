@@ -1447,6 +1447,19 @@ def _picture_dialog(
                 ]
                 if grid is not None
                 else None,
+                # The party's way, ticked when the players see it, and where it is now.
+                label[
+                    input_el(type="checkbox", name="trail", value="1", checked=found.trail_players),
+                    span[t("atlas.trail.layer")],
+                ]
+                if found.trail
+                else None,
+                label[
+                    input_el(type="checkbox", name="party", value="1", checked=True),
+                    span[t("atlas.party.marker")],
+                ]
+                if found.party is not None
+                else None,
             ],
             div(class_="form-actions")[
                 button(
@@ -1585,7 +1598,12 @@ def map_page(
                             adventure.name if adventure is not None else t("atlas.world_map")
                         ],
                         _path(page, around.path, player=True),
-                        div(class_="map-title")[h1[found.name], scale_badge(page, found)],
+                        div(class_="map-title")[
+                            h1[found.name],
+                            # A missing scale is the gamemaster's to set; a player
+                            # only meets its absence as no ruler.
+                            scale_badge(page, found) if scale is not None else None,
+                        ],
                     ],
                 ],
                 div(class_="map-toolbar", role="toolbar", aria_label=t("atlas.tools"))[

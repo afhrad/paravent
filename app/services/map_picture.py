@@ -113,10 +113,14 @@ def render(
     hexes: Hexes | None = None,
     max_side: int = MAX_SIDE,
     style: MapStyle | None = None,
+    trail: Sequence[Sequence[Sequence[float]]] = (),
+    party: tuple[float, float] | None = None,
 ) -> bytes:
     """The part ``area`` of the original, at most ``max_side`` on its long side, with the
     roads, the hex grid, the names and the pins drawn on, as a PNG's bytes; in the
-    world's map ``style`` where it sets a colour, capitals, spacing or the pins' size."""
+    world's map ``style`` where it sets a colour, capitals, spacing or the pins' size.
+    ``trail`` is the party's way, each leg its points, dotted over the roads; ``party``
+    where it is now, a marker above everything (documentation/MAPS.md §8c)."""
     _allow(max_pixels)
     left, top, right, bottom = area
     with Image.open(source) as opened:
@@ -146,8 +150,12 @@ def render(
     looks = {n.key: n for n in style.names} if style else {}
     for label in labels:
         _label(picture, label, at, k, label.look or looks.get(label.style))
+    for leg in trail:
+        _trail(draw, [at(x, y) for x, y in leg], unit)
     for mark in marks:
         _mark(draw, mark, at, picture.size, unit, style)
+    if party is not None:
+        _party(draw, at(*party), unit)
     out = io.BytesIO()
     picture.save(out, "PNG", optimize=True)
     return out.getvalue()
@@ -170,6 +178,30 @@ def _route(draw: ImageDraw.ImageDraw, route: MapRoute, at: Placer, unit: float) 
         width = round((6 if stretch.difficult else 4) * unit)
         draw.line(part, fill=PAPER, width=width + round(3 * unit), joint="curve")
         draw.line(part, fill=colour, width=width, joint="curve")
+
+
+# The trail as the viewer dots it, and the party's marker as it draws it.
+TRAIL_COLOUR = (69, 96, 220)
+PARTY_COLOUR = (47, 143, 91)
+
+
+def _trail(draw: ImageDraw.ImageDraw, points: Sequence[tuple[float, float]], unit: float) -> None:
+    """One leg of the party's way: round dots along it, as on the map."""
+    radius, gap = 2 * unit, 9 * unit
+    for (x1, y1), (x2, y2) in zip(points, points[1:], strict=False):
+        length = max(1.0, ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5)
+        for i in range(int(length // gap) + 1):
+            x, y = x1 + (x2 - x1) * i * gap / length, y1 + (y2 - y1) * i * gap / length
+            draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=TRAIL_COLOUR)
+
+
+def _party(draw: ImageDraw.ImageDraw, at: tuple[float, float], unit: float) -> None:
+    """Where the party is: a filled disc in a paper ring, ringed again."""
+    x, y = at
+    outer, ring, inner = 14 * unit, 11 * unit, 8 * unit
+    draw.ellipse((x - outer, y - outer, x + outer, y + outer), fill=PARTY_COLOUR)
+    draw.ellipse((x - ring, y - ring, x + ring, y + ring), fill=PAPER)
+    draw.ellipse((x - inner, y - inner, x + inner, y + inner), fill=PARTY_COLOUR)
 
 
 def _rgb(value: str) -> tuple[int, int, int]:

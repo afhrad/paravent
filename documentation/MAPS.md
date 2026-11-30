@@ -521,6 +521,15 @@ picture included, is "not found". The page is built from what they may see, so n
 hidden layer reaches the browser. The gamemaster may open `/maps/<id>` to see a map as the
 players do. **Not built:** a trail of where the party went, a toast when a map is shown.
 
+
+**Held since the review of 2026-11-30**: a quest pinned on a map players see shows only
+when it is shown and the party's (one of particular characters stays off the map, as it
+stays out of the other players' journals); an entry of the books only when every player
+of the world reads it — a kind players read, from the world's player books, no magic item
+(`players_read`, documentation/PLAYER-VIEW.md). Names reach the page as text, never as
+markup (the tooltips of frames, roads and trail legs included). The players' page shows no
+"No scale yet": a missing scale is the gamemaster's to set. On a phone the map's box is
+shorter than the window, so the layers and the bottom bar stay near.
 ---
 
 ## 9b. A map as a picture
@@ -535,6 +544,13 @@ read the same. **Download** saves it; **Share with the characters** makes it a h
 (JOURNAL.md): a frozen picture in the ticked characters' journals, the toast and the log
 as for every handout (`HandoutService.share_picture`), titled with the map's name unless
 another is typed. A handout made from a map belongs to no chapter.
+
+**The party and its trail** (2026-11-30): ticked in the dialog, the trail is drawn dotted
+in the viewer's colour and the party as its marker above everything (`render(trail=,
+party=)`); the trail is ticked to begin with when the players see it. **A picture handed
+to characters** leaves out every pin players may not read, whatever its layer — a hidden
+quest's name, a handout's, a session's (`players_see`) — and the trail unless the players
+see it; a download is the gamemaster's and draws what is ticked.
 
 ---
 
@@ -552,6 +568,12 @@ wrote on the map** ("Mirewick", refused with the names written) or at pixels. A 
 title and text. **`remove_map_pin`** takes one off again. The gamemaster uploads the map to
 the draft and writes its names; the procedure Claude is given ends by pinning the draft's
 places on its maps. The world's maps are read, never changed.
+
+**The party** (2026-11-30): `list_maps` says where the party is on each map (its pixels,
+the road it stands on, since when by the world's clock) and the legs of its trail.
+**`place_party(map_id, at_label | x, y)`** puts it where a draft starts it, on a map of the
+draft only and with no trail; the procedure ends with it. The world's maps keep the party
+where the gamemaster put it.
 
 ---
 

@@ -96,12 +96,14 @@ class Spend:
 
 
 def priced(model: str, input: int, output: int, cache_read: int, cache_write: int) -> Spend:
-    """One model's tokens and what they cost."""
+    """One model's tokens and what they cost. A model without a known price is counted
+    as ``unpriced`` and priced at the dearest listed rates, so the month's budget still
+    holds: it may stop a run early, never late."""
     spend = Spend(input, output, cache_read, cache_write, requests=0)
     prices = price_of(model)
     if prices is None:
         spend.unpriced = input + output + cache_read + cache_write
-        return spend
+        prices = max(PRICES.values(), key=lambda x: x[1])
     per_in, per_out, per_read = prices
     spend.usd = (
         input * per_in
