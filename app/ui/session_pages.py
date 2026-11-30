@@ -30,7 +30,7 @@ from app.ui.forms import alert, hidden, notice
 from app.ui.home_pages import empty_state, page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
-from app.ui.library_links import WORLDS_URL, crumbs, saved_version, world_url
+from app.ui.library_links import WORLDS_URL, crumbs, form_page, saved_version, world_url
 from app.ui.markdown import Rendered
 from app.ui.tool_dialog import create_form, new_button, tool_dialog
 
@@ -87,7 +87,7 @@ def sessions_page(
                 (t("sessions.title"), None),
             ),
             page_head(
-                t("adventures.world_eyebrow"),
+                page.t("area.world"),
                 t("sessions.title"),
                 t("sessions.lede"),
                 new_button(page, "session-note", t("sessions.new")),
@@ -163,16 +163,11 @@ def session_form_page(
     """Edit a note: its day, its adventure and its text."""
     t = page.t
     back = f"{sessions_url(world.id)}#note-{note.id}"
-    return app_shell(
+    return form_page(
         page,
         t("sessions.edit_title", day=day_text(page, note.day)),
-        div(class_="formpage formpage-wide")[
-            a(href=back, class_="backlink")[icon("arrow-left"), span[t("sessions.title")]],
+        [
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[world.name],
-                    span[t("sessions.edit_title", day=day_text(page, note.day))],
-                ],
                 alert(error),
                 form(method="post", action=note_url(note.id), class_="stack-form")[
                     div(class_="field-row")[
@@ -208,8 +203,12 @@ def session_form_page(
                         icon("send", "sm"), span[t("sessions.share")]
                     ]
                 ],
-            ],
+            ]
         ],
+        eyebrow=page.t("area.world"),
+        heading=t("sessions.edit_title", day=day_text(page, note.day)),
+        back=(back, t("sessions.title")),
+        wide=True,
         world_id=world.id,
         insert_layer=True,
     )

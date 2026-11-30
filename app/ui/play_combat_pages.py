@@ -23,6 +23,7 @@ from htpy import (
     dl,
     dt,
     form,
+    h1,
     img,
     li,
     ol,
@@ -475,12 +476,13 @@ def player_board(
 
 
 def player_combat_page(page: Page, view: PlayerView, mine: frozenset[str]) -> Element:
-    """The fight on a player's phone: no heading, the round leads (the fight is known
-    at the table), with the switch back to the character beside it."""
+    """The fight on a player's phone: no heading to see, the round leads (the fight is
+    known at the table), with the switch back to the character beside it; its name is the
+    page's h1 for a screen reader."""
     return app_shell(
         page,
         view.name,
-        div(class_="pv-page")[player_board(page, view, mine)],
+        div(class_="pv-page")[h1(class_="sr-only")[view.name], player_board(page, view, mine)],
         extra_scripts=SCRIPTS,
         log_scope=Filter("fight", combat=view.id),
     )

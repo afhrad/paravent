@@ -4,8 +4,6 @@
    with a five-view bottom bar on a phone.
    ============================================================ */
 
-.shell-wide{ max-width:1320px; }
-
 .cs{ display:grid; gap:14px; --tap:44px; }
 .cs .eyebrow{ display:block; margin:0 0 7px; }
 .cs h2.eyebrow, .cs h3.eyebrow{ font-size:10.5px; }
@@ -36,7 +34,7 @@
 }
 .cs-avatar{ width:42px; height:42px; font-size:15px; background:var(--magic-weak); color:var(--magic-text); border-color:color-mix(in srgb,var(--magic) 30%,transparent); }
 .cs-who{ display:grid; min-width:0; flex:1; }
-.cs-name{ font-size:19px; letter-spacing:-.015em; }
+.cs-name{ margin:0; font-size:19px; letter-spacing:-.015em; }
 .cs-summary{ font-size:13px; color:var(--text-2); }
 .cs-head-meta{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .cs-file{ flex-basis:100%; margin:0; font-size:11px; color:var(--text-3); }

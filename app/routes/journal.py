@@ -47,7 +47,7 @@ from app.ui.journal_pages import (
     picture_url,
     share_page,
 )
-from app.ui.library_links import chapter_url, media_url
+from app.ui.library_links import chapter_url, confirm_page, media_url
 from app.ui.markdown import MarkdownContext, render_markdown
 from app.ui.quest_pages import journal_quests
 
@@ -372,6 +372,32 @@ async def picture(
         path,
         media_type="image/webp" if effects else media.media_type(path),
         headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.get(JOURNAL_URL + "/{handout_id}/delete", response_class=HTMLResponse)
+async def confirm_withdraw(
+    identity: GamemasterDep, page: PageDep, registry: RegistryDep, handout_id: str
+) -> HTMLResponse:
+    """Ask before withdrawing a handout, as before deleting anything."""
+    try:
+        handout = registry.handouts.get(identity, handout_id)
+    except HandoutError as exc:
+        raise HTTPException(status_code=404) from exc
+    t = page.t
+    here = f"{JOURNAL_URL}/{handout.id}"
+    return html(
+        confirm_page(
+            page,
+            title=t("journal.withdraw"),
+            heading=t("journal.withdraw_heading", title=handout.title),
+            lede=t("journal.withdraw_lede"),
+            action=f"{here}/delete",
+            back=here,
+            submit=t("journal.withdraw"),
+            eyebrow=t("area.world"),
+            glyph="eye-off",
+        )
     )
 
 

@@ -81,7 +81,7 @@ def mind_page(
             a(href=f"/characters/{pc.id}?tab=gear", class_="backlink")[
                 icon("arrow-left"), span[pc.name or t("play.unnamed")]
             ],
-            page_head(t("sentient.eyebrow"), name, t("sentient.lede")),
+            page_head(page.t("area.character"), name, t("sentient.lede")),
             alert(error),
             notice(_result(page, pc, result)) if result else None,
             hints,

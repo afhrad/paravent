@@ -1347,6 +1347,19 @@ Status legend: **[x]** done · **[~]** partially done · **[ ]** not started
       layer; its other edits stay open. **Lock map** in the toolbar does it for the whole
       map, so panning never drags a pin or a name; a pin's hover card shows its title
       image, cover or map thumbnail above its token
+- [x] **One frame for every page** (2026-11-29, DESIGN.md §3 *The page frame*): every
+      page opens with one header (`page_head`, `app/ui/heading.py`): the area it lies in
+      from a fixed list (*The table, World, Adventure, Character, Settings, Homebrew,
+      Books, Help*), its one h1 — 33 screens had none: the sheet, log, search, help, every
+      form and confirm — and its actions on the right, however long the lede. Width by
+      kind of page: lists, tools and dashboards 1320 px with two columns of rows where they
+      fit; prose 760 (help, journal, log, search); forms and questions 640, centred.
+      Form pages share `form_page` (the title above the panel, not inside it); asking
+      before deleting shares `confirm_page`: the question as h1, one solid button, one
+      Cancel; withdrawing a handout asks too. One primary per view (a section's *New …*
+      and a row's *Open* are plain buttons). A reference entry has a rail from 1280 px for
+      what links to it and its names; long lists of short entries in the books flow into
+      columns. Help pages take their title from the text
 - [x] **Fixes from the UI audit** (2026-11-29, TODO.md): the world's settings opened as
       a page go to its edit page instead of the dialog's bare fragment (the dialog asks
       as htmx does); a character without a name is "Unnamed character", not "?", on its

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from htpy import Element, Node, a, b, button, div, form, li, p, span, ul
+from htpy import Element, Node, a, button, div, form, li, p, span, ul
 
 from app.models.gamestate import User
 from app.services.auth import MIN_PASSWORD_LENGTH
@@ -15,6 +15,7 @@ from app.ui.forms import alert, checkbox_field, notice, select_field, text_field
 from app.ui.home_pages import empty_state, page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell, initials
+from app.ui.library_links import form_page
 from app.ui.tool_dialog import create_form, new_button, tool_dialog
 
 PLAYERS_URL = "/gm/players"
@@ -74,7 +75,7 @@ def players_page(
         t("players.page_title"),
         [
             page_head(
-                t("players.eyebrow"),
+                page.t("area.settings"),
                 t("players.heading"),
                 t("players.lede"),
                 new_button(page, "player", t("players.new")),
@@ -105,13 +106,11 @@ def player_form_page(
             href=f"{PLAYERS_URL}/{player.id}/delete",
             class_="btn btn-ghost btn-danger form-actions-end",
         )[t("player_form.delete")]
-    return app_shell(
+    return form_page(
         page,
         title,
-        div(class_="formpage")[
-            a(href=PLAYERS_URL, class_="backlink")[icon("arrow-left"), span[t("player_form.back")]],
+        [
             div(class_="panel")[
-                div(class_="panel-head")[span(class_="eyebrow")[t("players.eyebrow")], b[title]],
                 alert(error),
                 form(method="post", action=action, class_="stack-form")[
                     _player_fields(page, values, creating=creating),
@@ -132,8 +131,11 @@ def player_form_page(
                         delete_link,
                     ],
                 ],
-            ],
+            ]
         ],
+        eyebrow=page.t("area.settings"),
+        heading=title,
+        back=(PLAYERS_URL, t("player_form.back")),
     )
 
 
@@ -199,18 +201,11 @@ def player_delete_page(page: Page, player: User, characters: int) -> Element:
         if characters
         else t("player_delete.no_characters")
     )
-    return app_shell(
+    return form_page(
         page,
         t("player_delete.page_title"),
-        div(class_="formpage")[
-            a(href=f"{PLAYERS_URL}/{player.id}", class_="backlink")[
-                icon("arrow-left"), span[t("common.cancel")]
-            ],
+        [
             div(class_="panel panel-danger")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[t("players.eyebrow")],
-                    b[t("player_delete.heading", name=_name(player))],
-                ],
                 p[t("player_delete.lede")],
                 p[kept],
                 p(class_="field-hint")[t("player_delete.alternative")],
@@ -224,8 +219,11 @@ def player_delete_page(page: Page, player: User, characters: int) -> Element:
                         ],
                     ],
                 ],
-            ],
+            ]
         ],
+        eyebrow=page.t("area.settings"),
+        heading=t("player_delete.heading", name=_name(player)),
+        back=(f"{PLAYERS_URL}/{player.id}", t("common.cancel")),
     )
 
 

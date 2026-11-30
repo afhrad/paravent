@@ -119,8 +119,8 @@ def session_page(
     running = brief.session
     party = f"/gm?{urlencode({'world': world.id})}"
     head = page_head(
+        page.t("area.table"),
         t("session.eyebrow"),
-        world.name,
         t("session.lede_running", when=clock_label(page, running.minute, world.id))
         if running is not None
         else t("session.lede"),

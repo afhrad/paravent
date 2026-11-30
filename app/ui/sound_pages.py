@@ -27,7 +27,7 @@ def speaker_page(page: Page) -> Element:
         page,
         t("sound.speaker"),
         div(class_="prose-page sd-speaker", id="sound-speaker")[
-            page_head(t("sound.eyebrow"), t("sound.speaker"), t("sound.speaker_lede")),
+            page_head(page.t("area.table"), t("sound.speaker"), t("sound.speaker_lede")),
             button(type="button", class_="btn btn-primary sd-start", data_speaker_start=True)[
                 icon("play"), span[t("sound.start")]
             ],
@@ -104,7 +104,7 @@ def sounds_page(
         t("sound.library"),
         div(class_="prose-page")[
             page_head(
-                t("sound.eyebrow"),
+                page.t("area.settings"),
                 t("sound.library"),
                 t("sound.library_lede"),
                 new_button(page, "sound", t("sound.add")),
@@ -177,6 +177,7 @@ def sound_delete_page(page: Page, sound: Sound) -> Element:
         action=f"{url}/delete",
         back=SOUNDS_URL,
         submit=t("sound.delete"),
+        eyebrow=page.t("area.table"),
     )
 
 

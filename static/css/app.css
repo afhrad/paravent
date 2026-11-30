@@ -5,6 +5,10 @@
    no color literal appears below, so light/dark need no rules here.
    ============================================================ */
 
+/* The kinds of page (documentation/DESIGN.md §3): every page is as wide as a page, so
+   its left edge stays put between the tabs of a menu; prose reads in a measure of its
+   own, and a form or a question asked first stands in a narrow column, centred. */
+:root{ --w-page:1320px; --w-read:760px; --w-form:640px; }
 body{ min-height:100vh; min-height:100dvh; }
 /* Form fields write in the page's face, not the browser's; a field styled where it is
    defined keeps its own. */
@@ -136,14 +140,18 @@ html{ scroll-padding-top:calc(var(--bar-h, 64px) + 8px); }
   clip:rect(0 0 0 0); white-space:nowrap; border:0;
 }
 .shell-spacer{ flex:1; }
-.shell-main{ flex:1; width:100%; max-width:960px; margin:0 auto; padding:28px 16px 48px; }
+.shell-main{ flex:1; width:100%; max-width:calc(var(--w-page) + 32px); margin:0 auto; padding:28px 16px 48px; }
+.shell-main.shell-read{ max-width:calc(var(--w-read) + 32px); }
+.shell-main.shell-form{ max-width:calc(var(--w-form) + 32px); }
 
 
 .page-head h1{ font-size:26px; letter-spacing:-.02em; }
 .page-lede{ color:var(--text-2); }
 
 /* ---------------------------------------------------------- lists & empty state */
-.list{ list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+/* Rows in two columns where the list is wide enough for two (a page on a desktop),
+   one in a panel or on a phone. */
+.list{ list-style:none; margin:0; padding:0; display:grid; gap:8px; grid-template-columns:repeat(auto-fill, minmax(min(100%, 520px), 1fr)); }
 .list-row{
   display:flex; align-items:center; gap:12px; min-height:56px; padding:10px 14px;
   background:var(--surface); border:1px solid var(--border); border-radius:var(--r);
@@ -227,6 +235,12 @@ html{ scroll-padding-top:calc(var(--bar-h, 64px) + 8px); }
 /* ---------------------------------------------------------- page heading with action */
 .page-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:24px; }
 .page-head-text{ display:grid; gap:6px; }
+/* Wider than a phone, the actions stay on the right however long the lede. */
+@media (min-width: 641px){
+  .page-head{ flex-wrap:nowrap; }
+  .page-head-text{ flex:1 1 auto; min-width:0; }
+  .page-head-action{ flex:none; }
+}
 .page-head .btn{ min-height:40px; }
 
 .list-row .btn{ flex-shrink:0; }
@@ -239,7 +253,7 @@ html{ scroll-padding-top:calc(var(--bar-h, 64px) + 8px); }
 .auth-card .notice, .auth-card .alert{ margin-bottom:0; }
 
 /* ---------------------------------------------------------- form pages */
-.formpage{ max-width:560px; display:grid; gap:14px; }
+.formpage{ display:grid; gap:14px; }
 .backlink{
   display:inline-flex; align-items:center; gap:6px; justify-self:start;
   color:var(--text-2); text-decoration:none; font-family:var(--font-ui); font-size:13px;
@@ -289,6 +303,12 @@ select:not([multiple]):not([size]):disabled{ opacity:.6; }
 .form-actions-end{ margin-left:auto; }
 .btn-danger{ color:var(--dmg-text); }
 .btn-danger:hover{ background:var(--dmg-weak); color:var(--dmg-text); }
+/* What cannot be taken back, asked first: solid, the strongest button on its page. */
+.btn-destructive{ background:var(--dmg-text); border-color:var(--dmg-text); color:var(--bg); font-weight:600; }
+.btn-destructive:hover{ background:var(--dmg); border-color:var(--dmg); color:var(--bg); }
+/* A question asked before deleting: what goes, then the buttons, apart. */
+.confirm .confirm-lede{ margin:0; color:var(--text); font-size:15px; }
+.confirm .form-actions{ margin-top:8px; }
 @media (max-width: 640px){
   .form-actions .btn{ min-height:44px; flex:1; }
   .form-actions-end{ margin-left:0; flex-basis:100%; }
@@ -401,7 +421,6 @@ a.btn{ text-decoration:none; }
 }
 
 /* ---------------------------------------------------------- world form: book picker */
-.formpage-wide{ max-width:760px; }
 .field textarea{
   width:100%; padding:10px 12px; font:inherit; font-size:15px; color:var(--text);
   background:var(--surface); border:1px solid var(--border-strong); border-radius:var(--r-sm); resize:vertical;
@@ -554,7 +573,16 @@ a.ext{ color:var(--accent-text); }
 .entry-hr{ height:1px; background:var(--border); margin:6px 0; }
 
 /* ---------------------------------------------------------- reference page */
-.ref-page{ max-width:820px; display:grid; gap:12px; }
+.ref-page{ max-width:860px; display:grid; gap:12px; }
+.entry-list-columns{ display:block; columns:14rem auto; column-gap:28px; }
+.entry-list-columns > li + li{ margin-top:4px; }
+.entry-list-columns > li{ break-inside:avoid; }
+.ref-main, .ref-rail{ display:grid; gap:12px; min-width:0; align-content:start; }
+/* A wide screen: what links to the entry and its names in a rail beside it. */
+@media (min-width: 1280px){
+  .ref-page{ max-width:none; grid-template-columns:minmax(0, 1fr) 360px; align-items:start; }
+  .ref-top{ grid-column:1 / -1; }
+}
 .ref-page .backlink{ background:none; border:0; padding:0; cursor:pointer; font:inherit; font-family:var(--font-ui); font-size:13px; }
 .statblock{ gap:12px; font-size:14.5px; line-height:1.55; color:var(--text); }
 .statblock p{ color:var(--text); font-size:14.5px; margin:0; }
@@ -703,7 +731,7 @@ a.res{ color:inherit; text-decoration:none; }
 .res-more{ display:block; padding:4px 9px 8px 46px; font-size:12.5px; color:var(--accent-text); }
 .res-empty, .res-outside{ margin:0; padding:12px; font-size:13.5px; color:var(--text-2); }
 .res-outside{ border-top:1px solid var(--border); margin-top:6px; }
-.search-page{ max-width:760px; margin:0 auto; }
+.search-page{ min-width:0; }
 .search-page .palette-form{ box-shadow:var(--shadow-md); }
 @media (hover: none){
   .palette-form .dialog-foot, .palette-esc{ display:none; }   /* no keyboard to hint at */
@@ -896,7 +924,8 @@ details.md-callout:not([open]){ padding-bottom:10px; }
 .ref.lib{ color:var(--accent-text); }
 
 /* ---------------------------------------------------------- worlds, adventures, chapters */
-.prose-page{ display:grid; gap:16px; max-width:1100px; }
+.prose-page{ display:grid; gap:16px; }
+.prose-page > .md-body, .prose-page .panel > .md-body{ max-width:80ch; }
 .crumbs ol{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
 .crumbs li + li::before{ content:"›"; margin-right:6px; opacity:.5; }
 .crumbs a{ color:var(--text-2); text-decoration:none; }
@@ -1929,6 +1958,11 @@ div.cg-stat{ display:flex; justify-content:space-between; align-items:baseline; 
 @media (max-width: 640px){
   .bl-row{ grid-template-columns:minmax(0, 1fr); }
 }
+/* In the reference page's rail: each kind above its entries, one entry a line. */
+.ref-rail .ref-backlinks{ margin-top:0; }
+.ref-rail .bl-row{ grid-template-columns:minmax(0, 1fr); }
+.ref-rail .bl-list{ display:grid; gap:3px; }
+.ref-rail .bl-list li{ overflow-wrap:anywhere; }
 
 /* The rulebooks */
 .bk-page{ display:grid; grid-template-columns:minmax(0, 1fr); gap:16px; }
@@ -2097,7 +2131,7 @@ main:has(.undo-notice) .notice:not(.undo-notice){ display:none; }
 .tip-body .tr-note{ margin-top:8px; }
 
 /* The translation editor (app/ui/translate_pages.py) */
-.tr-page{ display:grid; gap:14px; max-width:1280px; margin:0 auto; min-width:0; }
+.tr-page{ display:grid; gap:14px; min-width:0; }
 .tr-bar{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 16px; align-items:center; }
 .tr-langs, .tr-filter{ display:flex; gap:4px; list-style:none; margin:0; padding:0; }
 .tr-langs a, .tr-filter a{ display:inline-flex; align-items:center; min-height:34px; padding:0 11px;
@@ -2262,7 +2296,7 @@ dialog.logpanel::backdrop{ background:rgba(10,12,16,.35); }
 .log-more{ display:flex; justify-content:center; padding:6px 0; }
 .log-reveal{ margin:2px 0 0; }
 .log-reveal .btn{ gap:4px; }
-.log-page{ max-width:640px; margin:0 auto; }
+.log-page{ min-width:0; }
 /* A slice of the log on a page: the sheet's dice log, the tracker's fold */
 .log-embedded{ display:grid; gap:8px; }
 .log-embedded .log-entry{ grid-template-columns:40px minmax(0, 1fr); gap:8px; padding:6px; }
@@ -2586,7 +2620,7 @@ dialog.soundpanel{ position:fixed; inset:0 0 0 auto; z-index:45; }
 .ref-plain{ font-weight:inherit; }
 
 /* ---------------------------------------------------------- themes (documentation/THEMES.md) */
-.themes-page{ display:grid; gap:14px; max-width:820px; }
+.themes-page{ display:grid; gap:14px; }
 .theme-preview{
   width:100%; max-height:220px; object-fit:cover; object-position:top left;
   border:1px solid var(--border); border-radius:var(--r);
@@ -2613,7 +2647,7 @@ img.cover.fx{ max-height:none; height:auto; object-fit:contain; }
 .md-share:hover, .md-share:focus-visible{ opacity:1; color:var(--accent-text); border-color:var(--accent); }
 .md-shareable{ position:relative; display:inline-block; max-width:100%; }
 .md-shareable .md-share{ top:8px; right:8px; }
-.journal-page{ display:grid; gap:14px; max-width:820px; }
+.journal-page{ display:grid; gap:14px; }
 .journal-preview{ display:grid; justify-items:start; }
 .journal-picture{ max-width:100%; height:auto; border-radius:var(--r); }
 .journal-recipients{ display:flex; flex-wrap:wrap; gap:6px 16px; }

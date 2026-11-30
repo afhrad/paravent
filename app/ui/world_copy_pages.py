@@ -171,11 +171,12 @@ def copy_page(
         page,
         title,
         div(class_="formpage")[
-            page_head(t("copy.eyebrow"), title, t("copy.lede")) if ids else None,
+            page_head(t("area.world"), title, t("copy.lede")) if ids else None,
             alert(error),
             p(class_="muted")[t("copy.no_worlds")] if no_world else choose,
             shown,
         ],
+        width="form",
     )
 
 
@@ -195,7 +196,7 @@ def copied_page(page: Page, done: Copied, back: str, *, imported: bool = False) 
         heading,
         div(class_="formpage")[
             page_head(
-                t("copy.eyebrow"),
+                t("area.world"),
                 heading,
                 t.plural("copy.done_lede", count, n=count, files=done.files),
             ),
@@ -223,6 +224,7 @@ def copied_page(page: Page, done: Copied, back: str, *, imported: bool = False) 
                 else None,
             ],
         ],
+        width="form",
     )
 
 
@@ -234,13 +236,13 @@ def import_page(page: Page, world: World, *, error: str | None = None) -> Elemen
         page,
         title,
         div(class_="formpage")[
-            page_head(t("copy.eyebrow"), title, t("copy.import_lede")),
+            page_head(t("area.world"), title, t("copy.import_lede")),
             alert(error),
             form(
                 method="post",
                 action=IMPORT_URL,
                 enctype="multipart/form-data",
-                class_="stack-form",
+                class_="stack-form panel",
             )[
                 div(class_="field")[
                     label(for_="f-file")[t("copy.import_file")],
@@ -260,4 +262,5 @@ def import_page(page: Page, world: World, *, error: str | None = None) -> Elemen
                 ],
             ],
         ],
+        width="form",
     )

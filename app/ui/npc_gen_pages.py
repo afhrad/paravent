@@ -38,8 +38,7 @@ from app.services.npc_gen import GENDERS, GeneratedNpc
 from app.ui.context import Page
 from app.ui.forms import alert, hidden
 from app.ui.icons import icon
-from app.ui.layout import app_shell
-from app.ui.library_links import npc_url
+from app.ui.library_links import form_page, npc_url
 from app.ui.naming_pages import style_options
 from app.ui.tags import RenderContext, render
 
@@ -195,23 +194,22 @@ def generate_page(
         hidden("v_name", rolled.name),
         hidden("v_name_parts", json.dumps(rolled.parts, ensure_ascii=False)),
     ] + [hidden(f"v_{e}", rolled.values.get(e, "")) for e in view.elements]
-    return app_shell(
+    return form_page(
         page,
         t("npcgen.title", name=view.npc.name),
-        div(class_="formpage formpage-wide")[
-            a(href=url, class_="backlink")[icon("arrow-left"), span[view.npc.name]],
+        [
             alert(error),
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[t("npcs.eyebrow")],
-                    b[t("npcgen.title", name=view.npc.name)],
-                    p(class_="muted")[t("npcgen.lede")],
-                ],
+                p(class_="muted")[t("npcgen.lede")],
                 section(aria_label=t("npcgen.title", name=view.npc.name))[
                     _form(page, url, view, rows, carried)
                 ],
             ],
         ],
+        eyebrow=page.t("area.world"),
+        heading=t("npcgen.title", name=view.npc.name),
+        back=(url, view.npc.name),
+        wide=True,
         world_id=view.world.id,
     )
 

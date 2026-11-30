@@ -173,7 +173,11 @@ def editor_page(
         t("translate.title", name=target.title),
         div(class_="tr-page")[
             a(href=leave, class_="backlink")[icon("arrow-left"), span[target.title]],
-            page_head(t("translate.eyebrow", language=language), target.title, _counts(page, rows)),
+            page_head(
+                page.t("area.settings"),
+                target.title,
+                [t("translate.eyebrow", language=language), " · ", _counts(page, rows)],
+            ),
             nav(class_="tr-bar", aria_label=t("translate.languages"))[
                 ul(class_="tr-langs")[
                     [

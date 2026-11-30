@@ -98,7 +98,7 @@ def safety_page(
         page,
         t("safety.title"),
         div(class_="tr-page safety-page")[
-            page_head(t("safety.eyebrow"), t("safety.title"), t("safety.lede")),
+            page_head(page.t("area.table"), t("safety.title"), t("safety.lede")),
             notice(message),
             [
                 _world(page, world, safety, gamemaster, (zero or {}).get(world.id) or WorldZero())

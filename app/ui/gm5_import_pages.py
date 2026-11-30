@@ -44,7 +44,7 @@ def upload_page(page: Page, error: str | None = None) -> Element:
         page,
         t("gm5.title"),
         div(class_="tr-page gm5-page")[
-            page_head(t("gm.eyebrow"), t("gm5.title"), t("gm5.lede")),
+            page_head(page.t("area.settings"), t("gm5.title"), t("gm5.lede")),
             alert(t(error) if error else None),
             section(class_="panel")[
                 form(
@@ -201,7 +201,7 @@ def choose_page(
         page,
         t("gm5.title"),
         div(class_="tr-page gm5-page")[
-            page_head(t("gm.eyebrow"), t("gm5.title"), t("gm5.choose_lede")),
+            page_head(page.t("area.settings"), t("gm5.title"), t("gm5.choose_lede")),
             alert(t(error) if error else None),
             section(class_="panel")[
                 form(method="get", action=action, class_="stack-form", id="gm5-form")[

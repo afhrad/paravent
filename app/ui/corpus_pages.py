@@ -323,7 +323,7 @@ def corpus_page(
 ) -> Element:
     """The corpus's version, the newest check, and a button to run another."""
     t = page.t
-    head = page_head(t("settings.menu"), t("corpus.title"), t("corpus.lede"))
+    head = page_head(page.t("area.settings"), t("corpus.title"), t("corpus.lede"))
     if not configured:
         body: Node = empty_state(
             "book-open", t("corpus.unconfigured"), t("corpus.unconfigured_hint")

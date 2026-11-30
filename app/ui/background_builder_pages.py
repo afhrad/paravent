@@ -190,7 +190,7 @@ def backgrounds_page(
         t("bgbuilder.heading"),
         [
             page_head(
-                t("gm.eyebrow"),
+                page.t("area.homebrew"),
                 t("bgbuilder.heading"),
                 t("bgbuilder.lede"),
                 a(href="?tool=background", class_="btn btn-primary", data_dialog="tool-background")[
@@ -409,7 +409,7 @@ def builder_page(
             a(href=BACKGROUNDS_URL, class_="backlink")[
                 icon("arrow-left"), span[t("bgbuilder.heading")]
             ],
-            page_head(t("bgbuilder.heading"), d.name, t("bgbuilder.builder_lede")),
+            page_head(page.t("area.homebrew"), d.name, t("bgbuilder.builder_lede")),
             notice(notice_text),
             alert(error),
             revision_notice(page, t("bgbuilder.revision_open"), background_url(view.revision.id))
@@ -442,6 +442,7 @@ def delete_page(page: Page, design: BackgroundDesign) -> Element:
         action=f"{background_url(design.id)}/delete",
         back=background_url(design.id),
         submit=t("itembuilder.delete"),
+        eyebrow=page.t("area.homebrew"),
     )
 
 

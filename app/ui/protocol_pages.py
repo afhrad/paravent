@@ -28,6 +28,7 @@ from app.ui.clock_pages import clock_label, remaining
 from app.ui.context import Page
 from app.ui.cues import cue
 from app.ui.forms import hidden
+from app.ui.heading import page_head
 from app.ui.icons import icon
 from app.ui.names import name_text
 from app.ui.plane_pages import befell_text, plane_name
@@ -1136,7 +1137,10 @@ def log_embed(page: Page, result: LogPage, chosen: Filter) -> Element:
 
 def log_page_content(page: Page, result: LogPage, chosen: Filter, *, gamemaster: bool) -> Element:
     """The log as a page of its own — what the button opens without JavaScript."""
-    return div(class_="log-page")[log_panel(page, result, chosen, gamemaster=gamemaster)]
+    return div(class_="log-page")[
+        page_head(page.t("area.table"), page.t("protocol.title")),
+        log_panel(page, result, chosen, gamemaster=gamemaster),
+    ]
 
 
 def shown_ids(result: LogPage) -> Sequence[str]:

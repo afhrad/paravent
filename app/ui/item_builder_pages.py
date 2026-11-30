@@ -148,7 +148,7 @@ def items_page(
         t("itembuilder.heading"),
         [
             page_head(
-                t("gm.eyebrow"),
+                page.t("area.homebrew"),
                 t("itembuilder.heading"),
                 t("itembuilder.lede"),
                 a(href="?tool=item", class_="btn btn-primary", data_dialog="tool-item")[
@@ -507,7 +507,7 @@ def builder_page(
             a(href=ITEMS_URL, class_="backlink")[
                 icon("arrow-left"), span[t("itembuilder.heading")]
             ],
-            page_head(t("itembuilder.heading"), d.name, t("itembuilder.builder_lede")),
+            page_head(page.t("area.homebrew"), d.name, t("itembuilder.builder_lede")),
             notice(notice_text),
             alert(error),
             p(class_="notice")[
@@ -539,6 +539,7 @@ def delete_page(page: Page, design: ItemDesign) -> Element:
         action=f"{item_url(design.id)}/delete",
         back=item_url(design.id),
         submit=t("itembuilder.delete"),
+        eyebrow=page.t("area.homebrew"),
     )
 
 

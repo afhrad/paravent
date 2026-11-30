@@ -56,6 +56,7 @@ from app.ui.library_links import (
     confirm_page,
     crumbs,
     delete_link,
+    form_page,
     media_url,
     world_url,
 )
@@ -178,9 +179,7 @@ def player_maps_page(
         page,
         t("nav.maps"),
         div(class_="prose-page")[
-            page_head(
-                world.name if world is not None else "", t("nav.maps"), t("atlas.players.lede")
-            ),
+            page_head(page.t("area.table"), t("nav.maps"), t("atlas.players.lede")),
             ul(class_="list")[rows]
             if rows
             else empty_state(
@@ -260,7 +259,7 @@ def maps_page(
                 (t("atlas.heading"), None),
             ),
             page_head(
-                t("adventures.world_eyebrow"),
+                page.t("area.world"),
                 t("atlas.heading"),
                 t("atlas.lede"),
                 new_button(page, "map", t("atlas.new")),
@@ -287,7 +286,7 @@ def adventure_maps_section(
     return section(class_="prose-section", id="maps")[
         div(class_="section-head")[
             h2(class_="section-title")[t("atlas.heading")],
-            new_button(page, "map", t("atlas.new")),
+            new_button(page, "map", t("atlas.new"), primary=False),
         ],
         map_rows(page, maps) if maps else p(class_="field-hint")[t("atlas.adventure_empty")],
         new_map_dialog(
@@ -1770,20 +1769,13 @@ def map_form_page(
     """A map's name and notes, and another picture under it."""
     t = page.t
     url = map_url(found.id)
-    return app_shell(
+    return form_page(
         page,
         t("adventures.edit_title", name=found.name),
-        div(class_="formpage formpage-wide")[
-            a(href=url, class_="backlink")[icon("arrow-left"), span[found.name]],
+        [
             notice(notice_text),
             alert(error),
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[
-                        adventure.name if adventure is not None else t("atlas.world_map")
-                    ],
-                    b[t("adventures.edit_title", name=found.name)],
-                ],
                 form(method="post", action=f"{url}/edit", class_="stack-form")[
                     text_field("name", t("adventures.name"), value=name, autocomplete="off"),
                     div(class_="field")[
@@ -1798,7 +1790,7 @@ def map_form_page(
                         ],
                         a(href=url, class_="btn btn-ghost")[t("common.cancel")],
                     ],
-                ],
+                ]
             ],
             div(class_="panel")[
                 div(class_="panel-head")[b[t("atlas.replace.title")]],
@@ -1831,6 +1823,10 @@ def map_form_page(
                 delete_link(page, f"{url}/delete", t("atlas.delete"), text=True)
             ],
         ],
+        eyebrow=page.t("area.world"),
+        heading=t("adventures.edit_title", name=found.name),
+        back=(url, found.name),
+        wide=True,
         world_id=world.id,
     )
 
@@ -1847,6 +1843,7 @@ def map_delete_page(page: Page, found: WorldMap) -> Element:
         action=f"{url}/delete",
         back=url,
         submit=t("atlas.delete"),
+        eyebrow=page.t("area.world"),
     )
 
 

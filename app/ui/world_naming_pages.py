@@ -7,17 +7,15 @@ from __future__ import annotations
 import hashlib
 from collections.abc import Collection, Sequence
 
-from htpy import Element, a, b, button, details, div, form, label, p, small, span, summary
+from htpy import Element, a, button, details, div, form, label, p, small, span, summary
 from htpy import input as input_el
 
 from app.models.gamestate import World
 from app.services.naming import PERSON, StyleEntry
 from app.ui.context import Page
 from app.ui.forms import notice
-from app.ui.home_pages import page_head
 from app.ui.icons import icon
-from app.ui.layout import app_shell
-from app.ui.library_links import WORLDS_URL, crumbs, world_url
+from app.ui.library_links import WORLDS_URL, crumbs, form_page, world_url
 from app.ui.naming_pages import NAMING_URL, entry_label
 
 
@@ -91,25 +89,13 @@ def world_naming_page(
     ]
     state = t.plural("naming.world.chosen", len(picked)) if picked else t("naming.world.every")
     url = world_naming_url(world.id)
-    return app_shell(
+    return form_page(
         page,
         t("naming.world.title"),
-        div(class_="formpage formpage-wide")[
-            crumbs(
-                page,
-                (t("nav.worlds"), WORLDS_URL),
-                (world.name, world_url(world.id)),
-                (t("naming.world.title"), None),
-            ),
-            page_head(
-                t("adventures.world_eyebrow"), t("naming.world.title"), t("naming.world.lede")
-            ),
+        [
             notice(notice_text),
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[icon("dices", "sm"), world.name],
-                    b[state],
-                ],
+                p(class_="field-hint")[state],
                 form(method="post", action=url, class_="stack-form books")[
                     groups,
                     p(class_="field-hint")[
@@ -131,6 +117,16 @@ def world_naming_page(
                 ],
             ],
         ],
+        eyebrow=page.t("area.world"),
+        heading=t("naming.world.title"),
+        lede=t("naming.world.lede"),
+        trail=crumbs(
+            page,
+            (t("nav.worlds"), WORLDS_URL),
+            (world.name, world_url(world.id)),
+            (t("naming.world.title"), None),
+        ),
+        wide=True,
         world_id=world.id,
     )
 

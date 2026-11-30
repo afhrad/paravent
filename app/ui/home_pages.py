@@ -9,26 +9,15 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from htpy import Element, Node, a, div, h1, h2, li, p, span, ul
+from htpy import Element, Node, a, div, h2, li, p, span, ul
 
 from app.models.pc import DraftStatus, PlayerCharacter
 from app.ui.context import Page
 from app.ui.context_menu import data_menu, row_menu
+from app.ui.heading import page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
 from app.ui.tokens import token
-
-
-def page_head(eyebrow: str, heading: str, lede: str, action: Node = None) -> Element:
-    """The heading block at the top of a screen, with an optional primary action."""
-    return div(class_="page-head")[
-        div(class_="page-head-text")[
-            span(class_="eyebrow")[eyebrow],
-            h1[heading],
-            p(class_="page-lede")[lede],
-        ],
-        div(class_="page-head-action")[action] if action is not None else None,
-    ]
 
 
 def empty_state(icon_name: str, heading: str, text: str, action: Node = None) -> Element:
@@ -99,7 +88,7 @@ def player_home(
         page,
         t("play.page_title"),
         div(class_="play-home")[
-            page_head(t("play.eyebrow"), t("play.heading"), t("play.lede"), new),
+            page_head(page.t("area.table"), t("play.heading"), t("play.lede"), new),
             # The world the table plays in, chosen by the gamemaster: every character plays
             # in it (documentation/CURRENT-WORLD.md).
             p(class_="play-world")[icon("globe", "sm"), span[t("play.world", world=page.world[1])]]

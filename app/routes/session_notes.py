@@ -261,6 +261,7 @@ async def confirm_delete_note(
             action=f"{note_url(note.id)}/delete",
             back=f"{note_url(note.id)}/edit",
             submit=t("sessions.delete"),
+            eyebrow=page.t("area.world"),
         )
     )
 

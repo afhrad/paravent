@@ -509,7 +509,7 @@ def overview_page(
     return _shell(
         page,
         t("naming.title"),
-        page_head(t("settings.menu"), t("naming.title"), t("naming.lede")),
+        page_head(page.t("area.settings"), t("naming.title"), t("naming.lede")),
         _toolbar(page, "", None, scope=scope),
         _world_panel(page, scope),
         section[
@@ -564,7 +564,7 @@ def results_page(
         title,
         crumbs(page, (t("naming.title"), scope.href()), (title, None)),
         page_head(
-            scope.world.name if scope.world else t("naming.title"),
+            page.t("area.settings"),
             title,
             t.plural("naming.style_count", len(entries)),
         ),
@@ -598,7 +598,7 @@ def samples_page(page: Page, entry: StyleEntry, names: Sequence[str], gender: st
         page,
         title,
         _trail(page, (entry.race or t("naming.no_race"), _race_href(entry.race)), (title, None)),
-        page_head(t("naming.title"), title, _summary(page, entry), copy),
+        page_head(page.t("area.settings"), title, _summary(page, entry), copy),
         section(class_="panel")[
             _gender_form(page, SAMPLES_URL, gender, hidden("key", entry.key)),
             samples_list(page, names, wanted=30),
@@ -655,9 +655,9 @@ def style_page(page: Page, style: NamingStyle, names: Sequence[str], gender: str
             page, (style.race or t("naming.no_race"), _race_href(style.race)), (style.name, None)
         ),
         page_head(
-            origin or t("naming.title"),
+            page.t("area.settings"),
             style.name,
-            style.summary,
+            " · ".join(x for x in (origin, style.summary) if x),
             div(class_="form-actions")[
                 a(href=f"{url}/edit", class_="btn btn-primary")[
                     icon("pencil"), span[t("players.edit")]
@@ -767,7 +767,7 @@ def style_form_page(
         page,
         title,
         _trail(page, (title, None)),
-        page_head(t("naming.title"), title, t("naming.form_lede")),
+        page_head(page.t("area.settings"), title, t("naming.form_lede")),
         alert(error),
         section(class_="panel")[
             form(method="post", action=action, class_="stack-form")[
@@ -881,7 +881,7 @@ def raw_page(
         page,
         title,
         _trail(page, (title, None)),
-        page_head(t("naming.title"), title, t("naming.raw_lede")),
+        page_head(page.t("area.settings"), title, t("naming.raw_lede")),
         alert(error),
         section(class_="panel")[
             form(method="post", action=action, class_="stack-form")[
@@ -917,6 +917,7 @@ def delete_page(page: Page, style: NamingStyle) -> Element:
         action=f"{url}/delete",
         back=url,
         submit=t("naming.delete"),
+        eyebrow=page.t("area.settings"),
     )
 
 

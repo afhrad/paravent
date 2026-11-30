@@ -94,7 +94,7 @@ async def test_chapters_ask_in_a_dialog_and_make_new_things_here(
     assert f"tool=npc&amp;place=c:{chapter.id}" in menu or f"tool=npc&place=c:{chapter.id}" in menu
     here = f"/gm/adventures/{adventure.id}"
     asked = (await ac.get(f"/gm/chapters/{chapter.id}/delete?dialog=1&next={quote(here)}")).text
-    assert asked.lstrip().startswith('<div class="panel panel-danger"')
+    assert asked.lstrip().startswith('<div class="panel panel-danger')
     assert f'name="next" value="{here}"' in asked and "data-close" in asked
     dialog = (await ac.get(f"/gm/npcs?tool=npc&place=c:{chapter.id}")).text
     assert f'name="place" value="c:{chapter.id}"' in dialog
@@ -224,7 +224,7 @@ async def test_the_other_lists_ask_in_a_dialog(
     menu = html.unescape((await ac.get(f"/menu/character/{lyra}")).text)
     assert f'data-menu-dialog="/characters/{lyra}/delete"' in menu and "for good" in menu
     asked = (await ac.get(f"/characters/{lyra}/delete?dialog=1&next=/gm/characters")).text
-    assert asked.lstrip().startswith('<div class="panel panel-danger"')
+    assert asked.lstrip().startswith('<div class="panel panel-danger')
     note = registry.session_notes.create(world, date(2026, 11, 20))
     sessions = (await ac.get(f"/gm/worlds/{world}/sessions")).text
     assert "data-menu-open" in sessions and f"/gm/sessions/{note.id}/delete" in sessions

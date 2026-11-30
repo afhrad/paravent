@@ -12,6 +12,7 @@ submit buttons: no JavaScript needed, and it scales past two languages.
 
 from __future__ import annotations
 
+from typing import Literal
 from urllib.parse import quote
 
 from htpy import (
@@ -522,6 +523,7 @@ def app_shell(
     *,
     extra_scripts: tuple[str, ...] = (),
     main_class: str = "shell-main",
+    width: Literal["page", "read", "form"] = "page",
     world_id: str | None = None,
     palette_layer: bool = True,
     player_bar: bool = True,
@@ -540,6 +542,10 @@ def app_shell(
     (documentation/PROTOCOL.md §5); ``log_scope`` is what its panel opens on — the
     page's fight, or the character whose sheet it is. ``insert_layer`` adds the Markdown
     editors' insert pop-up (app/ui/palette.py), on pages with an editor.
+
+    ``width`` is the kind of page (documentation/DESIGN.md §3): ``page`` for lists,
+    tables, tools and dashboards, ``read`` for prose (help, the journal, the log),
+    ``form`` for a form or a question asked before something is done.
     """
     identity = page.identity
     if identity is None:
@@ -577,7 +583,7 @@ def app_shell(
                 settings_menu(page),
                 user_menu(page, name, user.username),
             ],
-            main(class_=main_class, id="main")[
+            main(class_=main_class + ("" if width == "page" else f" shell-{width}"), id="main")[
                 world_banner(page), transfer_notice(page), undo_notice(page), content
             ],
             _player_bar(page) if bar else None,

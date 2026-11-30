@@ -86,7 +86,7 @@ def followers_page(
                 icon("arrow-left"), span[character_name]
             ],
             page_head(
-                t("followers.eyebrow"),
+                page.t("area.character"),
                 t("followers.title", name=character_name),
                 t("followers.lede"),
             ),

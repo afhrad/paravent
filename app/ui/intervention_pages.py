@@ -167,7 +167,11 @@ def intervention_page(
             a(href=f"/characters/{pc.id}?view=track", class_="backlink")[
                 icon("arrow-left"), span[name]
             ],
-            page_head(t("intervention.eyebrow", deity=deity), t("intervention.title"), ""),
+            page_head(
+                page.t("area.character"),
+                t("intervention.title"),
+                t("intervention.eyebrow", deity=deity),
+            ),
             alert(error),
             p(class_="field-hint")[
                 t("intervention.greater_hint" if held.greater else "intervention.hint")

@@ -75,8 +75,8 @@ def factions_page(
         t("factions.page_title", world=world.name),
         [
             page_head(
+                page.t("area.world"),
                 t("factions.eyebrow"),
-                world.name,
                 t("factions.lede"),
                 new_button(page, "faction", t("factions.new")),
             ),

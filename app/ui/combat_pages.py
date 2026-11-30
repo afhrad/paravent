@@ -81,6 +81,7 @@ from app.ui.home_pages import empty_state, page_head
 from app.ui.icons import icon
 from app.ui.knowledge_text import action_names, fact_detail, fact_label, ordered
 from app.ui.layout import app_shell
+from app.ui.library_links import form_page
 from app.ui.markdown import Rendered
 from app.ui.names import classes_text, monster_label, name_text
 from app.ui.palette import SearchTarget, search_form
@@ -2376,16 +2377,11 @@ def polymorph_page(
         for r in turn.rows
         if r.combatant.id != row.combatant.id
     ]
-    return app_shell(
+    return form_page(
         page,
         t("combat.polymorph.title", name=name),
-        div(class_="formpage")[
-            a(href=back, class_="backlink")[icon("arrow-left"), span[t("common.cancel")]],
+        [
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[view.combat.name],
-                    b[t("combat.polymorph.title", name=name)],
-                ],
                 div(class_="cs-filter", role="group")[kinds],
                 p(class_="field-hint")[t("combat.polymorph.lede", count=len(shapes))],
                 form(method="post", action=url, class_="stack")[
@@ -2439,8 +2435,11 @@ def polymorph_page(
                         a(href=back, class_="btn btn-ghost")[t("common.cancel")],
                     ],
                 ],
-            ],
+            ]
         ],
+        eyebrow=page.t("area.table"),
+        heading=t("combat.polymorph.title", name=name),
+        back=(back, t("common.cancel")),
     )
 
 
@@ -2627,7 +2626,7 @@ def combats_page(page: Page, running: Sequence[Combat], finished: Sequence[Comba
         page,
         t("combat.list_title"),
         div(class_="cb-list-page")[
-            page_head(t("gm.eyebrow"), t("combat.list_title"), t("combat.list_lede")),
+            page_head(page.t("area.table"), t("combat.list_title"), t("combat.list_lede")),
             section(class_="panel")[
                 div(class_="panel-head")[h2[t("combat.running")]],
                 ul(class_="cb-list")[[item(c) for c in running]]
@@ -2660,6 +2659,7 @@ def combat_not_found_page(page: Page) -> Element:
             back,
             empty_state("swords", t("combat.not_found"), t("combat.not_found_hint")),
         ],
+        width="form",
     )
 
 

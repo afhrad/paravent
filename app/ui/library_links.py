@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from datetime import datetime
+from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from htpy import (
@@ -36,6 +37,7 @@ from htpy import (
 from app.services import image_effects
 from app.ui.context import Page
 from app.ui.forms import hidden
+from app.ui.heading import page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
 from app.ui.world_menu import TRASH_RESTORE_URL
@@ -170,6 +172,33 @@ def copy_snippet(page: Page, text: str) -> Element:
     )[text]
 
 
+def form_page(
+    page: Page,
+    title: str,
+    content: Node,
+    *,
+    eyebrow: str,
+    heading: str,
+    lede: Node = "",
+    back: tuple[str, str] | None = None,
+    trail: Node = None,
+    wide: bool = False,
+    **shell: Any,
+) -> Element:
+    """A page that is one form, or one question asked before something is done: its
+    header (the area, the title as the page's h1, the way ``back`` or a breadcrumb
+    ``trail``) above a narrow column, centred; ``wide``, the reading measure, for a
+    form with more in it (documentation/DESIGN.md §3). ``shell`` goes to the shell
+    (its scripts, the palette's world)."""
+    return app_shell(
+        page,
+        title,
+        div(class_="formpage")[trail, page_head(eyebrow, heading, lede, back=back), content],
+        width="read" if wide else "form",
+        **shell,
+    )
+
+
 def confirm_page(
     page: Page,
     *,
@@ -179,32 +208,43 @@ def confirm_page(
     action: str,
     back: str,
     submit: str,
+    eyebrow: str,
     hint: str | None = None,
     choice: Node = None,
-    eyebrow: str = "",
+    glyph: str = "trash-2",
 ) -> Element:
-    """Ask before deleting: what goes, and a button that does it; ``choice`` sits in the
-    form above the button (how much goes with it). Asked from a context menu
-    (``?dialog=1``, documentation/CONTEXT-MENUS.md §5) it is the panel alone, shown as a
-    dialog, and the delete returns to the page the menu was opened on (``next``)."""
+    """Ask before deleting: the question as the title, what goes, then one solid button
+    that does it and one Cancel; ``choice`` sits in the form above the buttons (how much
+    goes with it), ``glyph`` the button's icon. Asked from a context menu (``?dialog=1``,
+    documentation/CONTEXT-MENUS.md §5) it is the panel alone, shown as a dialog, and the
+    delete returns to the page the menu was opened on (``next``)."""
     t = page.t
     in_dialog, next_page = asked_in_dialog(page)
-    panel = div(class_="panel panel-danger")[
-        div(class_="panel-head")[span(class_="eyebrow")[eyebrow or t("gm.eyebrow")], b[heading]],
-        p[lede],
+    body = [
+        p(class_="confirm-lede")[lede],
         p(class_="field-hint")[hint] if hint else None,
-        form(method="post", action=action)[
+        form(method="post", action=action, class_="confirm-form")[
             hidden("next", next_page) if next_page.startswith("/") else None,
             choice,
             div(class_="form-actions")[
-                button(type="submit", class_="btn btn-dmg")[icon("x"), span[submit]],
+                button(type="submit", class_="btn btn-destructive")[icon("trash-2"), span[submit]],
                 button(type="button", class_="btn btn-ghost", data_close="1")[t("common.cancel")]
                 if in_dialog
                 else a(href=back, class_="btn btn-ghost")[t("common.cancel")],
             ],
         ],
     ]
-    return dialog_or_page(page, title, back, panel)
+    if in_dialog:
+        return div(class_="panel panel-danger confirm")[
+            div(class_="panel-head")[span(class_="eyebrow")[eyebrow], b[heading]], body
+        ]
+    return form_page(
+        page,
+        title,
+        div(class_="panel panel-danger confirm")[body],
+        eyebrow=eyebrow,
+        heading=heading,
+    )
 
 
 def asked_in_dialog(page: Page) -> tuple[bool, str]:
@@ -216,7 +256,7 @@ def asked_in_dialog(page: Page) -> tuple[bool, str]:
 
 def dialog_or_page(page: Page, title: str, back: str, panel: Element) -> Element:
     """``panel`` alone when a context menu asked for it as a dialog, else as a page of
-    its own with a way ``back``."""
+    its own, in a form's column, with a way ``back``."""
     if asked_in_dialog(page)[0]:
         return panel
     return app_shell(
@@ -226,6 +266,7 @@ def dialog_or_page(page: Page, title: str, back: str, panel: Element) -> Element
             a(href=back, class_="backlink")[icon("arrow-left"), span[page.t("common.cancel")]],
             panel,
         ],
+        width="form",
     )
 
 
@@ -269,15 +310,11 @@ def new_object_page(
         if trashed
         else None
     )
-    return app_shell(
+    return form_page(
         page,
         t("md.create_title", name=name),
-        div(class_="formpage")[
-            a(href=back, class_="backlink")[icon("arrow-left"), span[t("md.create_back")]],
+        [
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[what], b[t("md.create_title", name=name)]
-                ],
                 p[t("md.create_lede", name=name, kind=what, where=where)],
                 restore,
                 div(class_="create-near")[
@@ -327,8 +364,11 @@ def new_object_page(
                         a(href=back, class_="btn btn-ghost")[t("common.cancel")],
                     ],
                 ],
-            ],
+            ]
         ],
+        eyebrow=page.t("area.world"),
+        heading=t("md.create_title", name=name),
+        back=(back, t("md.create_back")),
     )
 
 
@@ -343,6 +383,7 @@ __all__ = [
     "asked_in_dialog",
     "delete_link",
     "dialog_or_page",
+    "form_page",
     "ADVENTURES_URL",
     "CHAPTERS_URL",
     "MEDIA_UPLOAD_URL",

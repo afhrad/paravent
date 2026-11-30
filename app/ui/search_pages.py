@@ -10,6 +10,7 @@ from htpy import Element, div
 
 from app.services.search import SearchResult
 from app.ui.context import Page
+from app.ui.heading import page_head
 from app.ui.layout import app_shell
 from app.ui.palette import search_form
 
@@ -19,9 +20,13 @@ def search_page(page: Page, result: SearchResult, world_id: str | None) -> Eleme
     return app_shell(
         page,
         page.t("search.title"),
-        div(class_="search-page")[search_form(page, result, world_id, in_dialog=False)],
+        div(class_="search-page")[
+            page_head("", page.t("search.title")),
+            search_form(page, result, world_id, in_dialog=False),
+        ],
         world_id=world_id,
         palette_layer=False,
+        width="read",
     )
 
 

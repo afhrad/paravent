@@ -786,6 +786,7 @@ async def confirm_end(
             action=f"{COMBATS_URL}/{combat.id}/end",
             back=combat_url(combat.id),
             submit=t("combat.end"),
+            eyebrow=page.t("area.table"),
         )
     )
 
@@ -854,6 +855,7 @@ async def confirm_delete(
             action=f"{COMBATS_URL}/{combat.id}/delete",
             back=combat_url(combat.id),
             submit=t("combat.delete"),
+            eyebrow=page.t("area.table"),
         )
     )
 

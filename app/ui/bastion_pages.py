@@ -110,7 +110,7 @@ def bastion_page(
                 icon("arrow-left"), span[character_name]
             ],
             page_head(
-                t("bastion.eyebrow"),
+                page.t("area.character"),
                 bastion.name or t("bastion.title", name=character_name),
                 t.plural("bastion.lede", bastion.turns, turns=bastion.turns),
             ),

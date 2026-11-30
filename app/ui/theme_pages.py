@@ -110,7 +110,7 @@ def themes_page(page: Page, themes: Sequence[Theme], *, table: str) -> Element:
         t("themes.title"),
         div(class_="tr-page themes-page")[
             page_head(
-                t("settings.menu") if gm else t("themes.eyebrow"),
+                page.t("area.settings"),
                 t("themes.title"),
                 t("themes.lede"),
             ),

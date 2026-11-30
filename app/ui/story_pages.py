@@ -65,7 +65,7 @@ def story_page(
         div(class_="tr-page story-page")[
             a(href=f"/characters/{pc.id}", class_="backlink")[icon("arrow-left"), span[name]],
             page_head(
-                t("story.eyebrow"),
+                page.t("area.character"),
                 t("story.title", name=name),
                 t(
                     "story.lede",

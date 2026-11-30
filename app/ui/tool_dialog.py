@@ -68,12 +68,15 @@ def tool_dialog(
     ]
 
 
-def new_button(page: Page, key: str, label: str) -> Element:
+def new_button(page: Page, key: str, label: str, *, primary: bool = True) -> Element:
     """**New …** at a list's head, opening its create dialog (``tool-<key>``): the one way
-    every list of the app makes a new thing."""
-    return a(href=f"?{TOOL}={key}", class_="btn btn-primary", data_dialog=f"tool-{key}")[
-        icon("plus"), span[label]
-    ]
+    every list of the app makes a new thing. A page's one primary action is in its
+    header; one in a section further down is ``primary=False``."""
+    return a(
+        href=f"?{TOOL}={key}",
+        class_="btn btn-primary" if primary else "btn",
+        data_dialog=f"tool-{key}",
+    )[icon("plus"), span[label]]
 
 
 def create_form(

@@ -85,7 +85,8 @@ player's list marks what they have not opened; the gamemaster's names who each w
 
 Opening it marks it read for that player. The gamemaster also sees to whom it went and who
 opened it, can return to the chapter, and **withdraw** it: gone from every journal, its
-pictures with it.
+pictures with it. Withdrawing asks first, as deleting does (2026-11-29, `GET
+/journal/<id>/delete`).
 
 **Party notes** (2026-11-15, `app/services/party_notes.py`): above the handouts, one
 text per world the reader plays in (the gamemaster: every world), written together by

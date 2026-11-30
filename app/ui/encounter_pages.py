@@ -67,7 +67,7 @@ from app.ui.forms import (
 from app.ui.home_pages import empty_state, page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
-from app.ui.library_links import copy_snippet, delete_link, preset_place
+from app.ui.library_links import copy_snippet, delete_link, form_page, preset_place
 from app.ui.map_links import OnMaps, on_maps_section
 from app.ui.markdown import Rendered
 from app.ui.name_roller import name_roller
@@ -211,7 +211,7 @@ def encounters_page(
         t("encounters.page_title"),
         [
             page_head(
-                t("gm.eyebrow"),
+                page.t("area.table"),
                 t("encounters.heading"),
                 t("encounters.lede"),
                 new_button(page, "encounter", t("encounters.new")),
@@ -823,8 +823,12 @@ def encounter_tokens_page(
         page,
         t("encounters.tokens_title"),
         div(class_="tr-page tok-print-page")[
-            a(href=url, class_="backlink")[icon("arrow-left"), span[encounter.name]],
-            page_head(encounter.name, t("encounters.tokens_title"), t("encounters.tokens_lede")),
+            page_head(
+                page.t("area.table"),
+                t("encounters.tokens_title"),
+                t("encounters.tokens_lede"),
+                back=(url, encounter.name),
+            ),
             section(class_="panel tok-print-controls")[
                 choose,
                 p(class_="field-hint")[t("encounters.tokens_hint")],
@@ -959,16 +963,11 @@ def encounter_delete_page(page: Page, encounter: Encounter) -> Element:
     """Confirm before deleting."""
     t = page.t
     url = encounter_url(encounter.id)
-    return app_shell(
+    return form_page(
         page,
         t("encounters.delete"),
-        div(class_="formpage")[
-            a(href=url, class_="backlink")[icon("arrow-left"), span[t("common.cancel")]],
+        [
             div(class_="panel panel-danger")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[t("gm.eyebrow")],
-                    b[t("encounters.delete_heading", name=encounter.name)],
-                ],
                 p[t("encounters.delete_lede")],
                 form(method="post", action=f"{url}/delete")[
                     div(class_="form-actions")[
@@ -978,8 +977,11 @@ def encounter_delete_page(page: Page, encounter: Encounter) -> Element:
                         a(href=url, class_="btn btn-ghost")[t("common.cancel")],
                     ]
                 ],
-            ],
+            ]
         ],
+        eyebrow=page.t("area.table"),
+        heading=t("encounters.delete_heading", name=encounter.name),
+        back=(url, t("common.cancel")),
     )
 
 

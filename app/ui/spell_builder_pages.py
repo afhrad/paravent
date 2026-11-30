@@ -217,7 +217,7 @@ def spells_page(
         t("spellbuilder.heading"),
         [
             page_head(
-                t("gm.eyebrow"),
+                page.t("area.homebrew"),
                 t("spellbuilder.heading"),
                 t("spellbuilder.lede"),
                 a(href="?tool=spell", class_="btn btn-primary", data_dialog="tool-spell")[
@@ -464,7 +464,7 @@ def builder_page(
             a(href=SPELLS_URL, class_="backlink")[
                 icon("arrow-left"), span[t("spellbuilder.heading")]
             ],
-            page_head(t("spellbuilder.heading"), d.name, t("spellbuilder.builder_lede")),
+            page_head(page.t("area.homebrew"), d.name, t("spellbuilder.builder_lede")),
             notice(notice_text),
             alert(error),
             revision_notice(page, t("spellbuilder.revision_open"), spell_url(view.revision.id))
@@ -498,6 +498,7 @@ def delete_page(page: Page, design: SpellDesign) -> Element:
         action=f"{spell_url(design.id)}/delete",
         back=spell_url(design.id),
         submit=t("itembuilder.delete"),
+        eyebrow=page.t("area.homebrew"),
     )
 
 

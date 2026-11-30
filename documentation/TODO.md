@@ -29,26 +29,12 @@ Proposed 2026-11-27, after the party anywhere:
 Proposed 2026-11-29, after a UI audit of 215 screens (170 gamemaster, 45 player; every
 screen crawled from the demo table, shot at 1440 and 390 px, measured, reviewed). No phone
 screen scrolls sideways, no script errors. The bugs it found are fixed (PROGRESS.md);
-the unification in steps:
+the unification in steps (the frame, 6–8, built 2026-11-29: PROGRESS.md):
 
-6. **One page header everywhere (M).** `page_head` gets `crumbs=`/`back=` and is used by
-   every page: 33 screens have no h1 (sheet, players' fight view, log, search, help,
-   settings, forms, every confirm). The eyebrow names the scope from a fixed list
-   (World, Adventure, Character, Settings, Library, Help), never the role
-   ("Gamemaster") and never swapped with the title (quests, factions, session put the
-   world in the h1). The primary action always top right (the builders put it under the
-   lede); one primary per view (table home has 9, `/gm/characters` 4 "Open").
-7. **Width by kind of page, not by page (M).** Today 960 (190 screens), 1320, 820, 770,
-   760, 630, 560: the left edge jumps between tabs of one menu. Three tokens: form/confirm
-   640, reading 760 (help, journal, `/ref` prose, book text), work wide (lists, tables,
-   tracker, sheet, wizard, editors, dashboards). A powerful desktop gets two columns where
-   it pays: `/ref` with *Referenced by* and actions in a right rail from 1280 px, the
-   book reader with its contents rail, the chapter editor with its preview beside it and
-   a sticky save bar; long link lists (book chapters' spell lists) in CSS columns.
-8. **One confirm page (S).** Centred card, the question as h1, the consequence, then a
-   solid danger button and one Cancel (today Cancel twice, and `btn-dmg`, a pale pink
-   fill, reads weaker than a normal button). Withdraw on a handout uses it too; one
-   destructive style instead of `btn-dmg` / `btn-danger btn-ghost`.
+6. **Left over from the page frame (S).** The chapter editor's save as a sticky bar (it
+   still sits above the Cover and Images panels); the book reader's pager at the top as
+   well as the bottom; `.pv-page` (the players' fight view, 640 px) and the sheet keep
+   their own widths by design.
 9. **Touch sizes (S–M).** 790 of 7051 phone targets are under 32 px (spec: 44). A
    `pointer:coarse` rule lifts `.btn-sm`, `.btn-xs`, chips and dice chips to 44; HP
    buttons larger. Worst: glossary (162: a Save per row → one form, one sticky Save, as

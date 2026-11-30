@@ -791,7 +791,13 @@ def _block_default(entry: Any, ctx: RenderContext) -> Node:
             h4[title] if title else None, render_entries(inner, ctx)
         ]
     if kind == "list":
-        return ul(class_="entry-list")[[_list_item(item, ctx) for item in entry.get("items", [])]]
+        items = entry.get("items", [])
+        # A long list of short entries (a chapter's spell lists) flows into as many
+        # columns as the width holds, instead of a column hundreds of rows long.
+        short = len(items) >= 12 and all(isinstance(x, str) and len(x) < 80 for x in items)
+        return ul(class_="entry-list entry-list-columns" if short else "entry-list")[
+            [_list_item(item, ctx) for item in items]
+        ]
     if kind == "table":
         return _table(entry, ctx)
     if kind == "quote":

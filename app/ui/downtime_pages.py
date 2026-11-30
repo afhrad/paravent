@@ -156,7 +156,7 @@ def downtime_page(
                 icon("arrow-left"), span[character_name]
             ],
             page_head(
-                t("downtime.eyebrow"),
+                page.t("area.character"),
                 t("downtime.title", name=character_name),
                 t("downtime.lede"),
             ),

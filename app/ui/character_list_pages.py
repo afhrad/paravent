@@ -78,7 +78,7 @@ def _row(page: Page, row: CharacterSummary, players: Sequence[User]) -> Element:
             _player_select(page, players, pc.player, assign_id),
             button(type="submit", class_="btn btn-sm")[t("chars.assign")],
         ],
-        a(href=f"/characters/{pc.id}", class_="btn btn-sm btn-primary")[
+        a(href=f"/characters/{pc.id}", class_="btn btn-sm")[
             icon("book-open"), span(class_="list-action-label")[t("chars.open")]
         ],
         character_menu(page, pc),
@@ -99,7 +99,7 @@ def character_delete_page(page: Page, pc: PlayerCharacter, back: str, in_fight: 
         back=back,
         submit=t("char_delete.confirm"),
         hint=t("char_delete.in_fight") if in_fight else None,
-        eyebrow=t("char_delete.eyebrow"),
+        eyebrow=page.t("area.character"),
     )
 
 
@@ -147,7 +147,7 @@ def characters_page(
         t("chars.page_title"),
         [
             page_head(
-                t("gm.eyebrow"),
+                page.t("area.table"),
                 t("chars.heading"),
                 t("chars.lede"),
                 new_button(page, "character", t("chars.new")),

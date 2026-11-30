@@ -4,16 +4,14 @@ shown to the table."""
 
 from __future__ import annotations
 
-from htpy import Element, a, b, button, div, form, label, p, span, textarea
+from htpy import Element, a, button, div, form, label, p, span, textarea
 
 from app.models.gamestate import World, WorldInstructions
 from app.services.world_instructions import FIELDS
 from app.ui.context import Page
 from app.ui.forms import alert, notice
-from app.ui.home_pages import page_head
 from app.ui.icons import icon
-from app.ui.layout import app_shell
-from app.ui.library_links import WORLDS_URL, crumbs, world_url
+from app.ui.library_links import WORLDS_URL, crumbs, form_page, world_url
 
 
 def instructions_url(world_id: str) -> str:
@@ -45,26 +43,13 @@ def instructions_page(
         ]
         for key in FIELDS
     ]
-    return app_shell(
+    return form_page(
         page,
         t("instructions.title"),
-        div(class_="formpage formpage-wide")[
-            crumbs(
-                page,
-                (t("nav.worlds"), WORLDS_URL),
-                (world.name, world_url(world.id)),
-                (t("instructions.title"), None),
-            ),
-            page_head(
-                t("adventures.world_eyebrow"), t("instructions.title"), t("instructions.lede")
-            ),
+        [
             notice(notice_text),
             alert(error),
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[icon("sparkles", "sm"), world.name],
-                    b[t("instructions.title")],
-                ],
                 form(method="post", action=instructions_url(world.id), class_="stack-form")[
                     fields,
                     div(class_="form-actions")[
@@ -73,9 +58,19 @@ def instructions_page(
                         ],
                         a(href=world_url(world.id), class_="btn btn-ghost")[t("common.cancel")],
                     ],
-                ],
+                ]
             ],
         ],
+        eyebrow=page.t("area.world"),
+        heading=t("instructions.title"),
+        lede=t("instructions.lede"),
+        trail=crumbs(
+            page,
+            (t("nav.worlds"), WORLDS_URL),
+            (world.name, world_url(world.id)),
+            (t("instructions.title"), None),
+        ),
+        wide=True,
         world_id=world.id,
     )
 

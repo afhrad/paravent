@@ -46,7 +46,7 @@ from app.ui.gift_pages import party_gifts
 from app.ui.home_pages import empty_state, page_head
 from app.ui.icons import icon
 from app.ui.layout import app_shell
-from app.ui.library_links import adventure_url, chapter_url, world_url
+from app.ui.library_links import adventure_url, chapter_url, form_page, world_url
 from app.ui.madness_pages import madness_notice
 from app.ui.names import class_line, name_text
 from app.ui.play_buttons import play_button
@@ -438,7 +438,7 @@ def party_page(
         t("gm.page_title"),
         [
             page_head(
-                t("gm.eyebrow"),
+                page.t("area.table"),
                 t("gm.heading"),
                 lede,
                 div(class_="party-tools")[
@@ -578,7 +578,10 @@ def world_form(
     ]
     back = WORLDS_URL if world is None else f"{WORLDS_URL}/{world.id}"
     return div(class_="panel")[
-        div(class_="panel-head")[span(class_="eyebrow")[t("gm.eyebrow")], b[title]],
+        # On a page its title is the page's own header; the dialog has none.
+        div(class_="panel-head")[span(class_="eyebrow")[t("area.world")], b[title]]
+        if in_dialog
+        else None,
         alert(error),
         form(method="post", action=action, class_="stack-form")[
             hidden("next", next_url) if next_url else None,
@@ -784,14 +787,10 @@ def world_form_page(
     editing."""
     t = page.t
     title = t("worlds.new") if world is None else t("worlds.edit_title", name=world.name)
-    return app_shell(
+    return form_page(
         page,
         title,
-        div(class_="formpage formpage-wide")[
-            a(href=WORLDS_URL if world is None else f"{WORLDS_URL}/{world.id}", class_="backlink")[
-                icon("arrow-left"),
-                span[t("worlds.back") if world is None else world.name],
-            ],
+        [
             world_form(
                 page,
                 catalog,
@@ -815,27 +814,26 @@ def world_form_page(
             ),
             extra,
         ],
+        eyebrow=t("area.world"),
+        heading=title,
+        back=(
+            WORLDS_URL if world is None else f"{WORLDS_URL}/{world.id}",
+            t("worlds.back") if world is None else world.name,
+        ),
+        wide=True,
     )
 
 
 def world_delete_page(page: Page, world: World, *, error: str | None = None) -> Element:
     """Confirm, saying that the characters stay."""
     t = page.t
-    return app_shell(
+    return form_page(
         page,
         t("worlds.delete"),
-        div(class_="formpage")[
-            a(href=f"{WORLDS_URL}/{world.id}/edit", class_="backlink")[
-                icon("arrow-left"), span[t("common.cancel")]
-            ],
+        [
             div(class_="panel panel-danger")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[t("gm.eyebrow")],
-                    b[t("worlds.delete_heading", name=world.name)],
-                ],
                 alert(error),
                 p[t("worlds.delete_lede")],
-                # Characters belong to no world (documentation/CURRENT-WORLD.md).
                 p[t("worlds.delete_characters_stay")],
                 form(method="post", action=f"{WORLDS_URL}/{world.id}/delete")[
                     div(class_="form-actions")[
@@ -847,8 +845,11 @@ def world_delete_page(page: Page, world: World, *, error: str | None = None) -> 
                         ],
                     ]
                 ],
-            ],
+            ]
         ],
+        eyebrow=page.t("area.world"),
+        heading=t("worlds.delete_heading", name=world.name),
+        back=(f"{WORLDS_URL}/{world.id}/edit", t("common.cancel")),
     )
 
 

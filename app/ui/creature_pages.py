@@ -160,7 +160,7 @@ def creatures_page(
         t("creatures.page_title"),
         [
             page_head(
-                t("gm.eyebrow"),
+                page.t("area.homebrew"),
                 t("creatures.heading"),
                 t("creatures.lede"),
                 a(href="?tool=creature", class_="btn btn-primary", data_dialog="tool-creature")[
@@ -916,7 +916,7 @@ def delete_page(page: Page, design: CreatureDesign) -> Element:
         action=f"{url}/delete",
         back=url,
         submit=t("creatures.delete"),
-        eyebrow=t("creatures.eyebrow"),
+        eyebrow=page.t("area.homebrew"),
     )
 
 

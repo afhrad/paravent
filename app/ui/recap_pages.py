@@ -180,7 +180,7 @@ def recap_page(
         title,
         div(class_="cb-list-page recap-page")[
             a(href=back[0], class_="backlink")[icon("arrow-left"), span[back[1]]],
-            page_head(t("recap.eyebrow"), title, t("recap.lede")),
+            page_head(page.t("area.table"), title, t("recap.lede")),
             a(href=session, class_="btn btn-sm")[
                 icon("scroll", "sm"), span[t("recap.whole_session")]
             ]

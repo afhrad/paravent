@@ -98,8 +98,8 @@ def quests_page(
         t("quests.page_title", world=world.name),
         [
             page_head(
+                page.t("area.world"),
                 t("quests.eyebrow"),
-                world.name,
                 t("quests.lede"),
                 a(href="?tool=quest", class_="btn btn-primary", data_dialog="tool-quest")[
                     icon("plus"), span[t("quests.new")]

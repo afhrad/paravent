@@ -89,6 +89,7 @@ async def log_page(
             page.t("protocol.title"),
             log_page_content(page, result, chosen, gamemaster=viewer.gamemaster),
             log_scope=chosen,
+            width="read",
         )
     )
 

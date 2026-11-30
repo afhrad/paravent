@@ -217,6 +217,11 @@ class TestSharing:
         await _login(ac, "dm")
         gm_view = (await ac.get(f"/journal/{handout.id}")).text
         assert "Torvald" in gm_view and "Mira" in gm_view and "Withdraw" in gm_view
+        # Asked first, like a delete: the question, then the button that does it.
+        assert f'href="/journal/{handout.id}/delete"' in gm_view
+        asked = (await ac.get(f"/journal/{handout.id}/delete")).text
+        assert "Withdraw “The map”?" in asked and "btn-destructive" in asked
+        assert registry.gamestate.handouts.list() != []
         await ac.post(f"/journal/{handout.id}/delete")
         assert registry.gamestate.handouts.list() == []
         assert not (Path(registry.settings.library_dir) / "handouts" / handout.id).exists()

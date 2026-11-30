@@ -39,7 +39,7 @@ def backup_page(
 ) -> Element:
     """The backup folder's state and the button; ``target`` empty when none is set."""
     t = page.t
-    head = page_head(t("settings.menu"), t("backup.title"), t("backup.lede"))
+    head = page_head(page.t("area.settings"), t("backup.title"), t("backup.lede"))
     if not target:
         body: Node = [
             alert(error),

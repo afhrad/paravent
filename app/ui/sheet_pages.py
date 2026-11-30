@@ -40,6 +40,7 @@ from htpy import (
     fieldset,
     form,
     fragment,
+    h1,
     h2,
     h3,
     header,
@@ -2174,7 +2175,7 @@ def _head(page: Page, sheet: Sheet, *, file_label: str | None) -> Element:
     return header(class_="cs-head")[
         token(page.token_of("character", pc.world_id, pc.id), "lg"),
         div(class_="cs-who")[
-            h2(class_="cs-name")[pc.name or t("play.unnamed")],
+            h1(class_="cs-name")[pc.name or t("play.unnamed")],
             span(class_="cs-summary")[
                 summary_line(page, sheet.character) if sheet.summary else t("play.not_started")
             ],

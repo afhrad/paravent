@@ -107,11 +107,17 @@ def share_page(
         page,
         t("journal.share_title"),
         div(class_="tr-page journal-page")[
-            page_head(chapter_title, t("journal.share_title"), t("journal.share_lede")),
+            page_head(
+                page.t("area.adventure"),
+                t("journal.share_title"),
+                t("journal.share_lede"),
+                back=(chapter_href, chapter_title),
+            ),
             alert(error),
             section(class_="journal-preview")[preview],
             body,
         ],
+        width="read",
     )
 
 
@@ -205,7 +211,7 @@ def journal_page(
         t("journal.title"),
         div(class_="tr-page journal-page")[
             page_head(
-                t("journal.eyebrow_gm") if gm else t("journal.eyebrow"),
+                page.t("area.world" if gm else "area.table"),
                 t("journal.title"),
                 t("journal.lede_gm") if gm else t("journal.lede"),
             ),
@@ -220,6 +226,7 @@ def journal_page(
                 t("journal.empty_hint_gm") if gm else t("journal.empty_hint"),
             ),
         ],
+        width="read",
     )
 
 
@@ -252,8 +259,12 @@ def handout_page(
         page,
         handout.title,
         div(class_="tr-page journal-page")[
-            a(href=JOURNAL_URL, class_="backlink")[icon("arrow-left"), span[t("journal.title")]],
-            page_head(_when(handout), handout.title, ""),
+            page_head(
+                page.t("area.world" if gm else "area.table"),
+                handout.title,
+                _when(handout),
+                back=(JOURNAL_URL, t("journal.title")),
+            ),
             notice(message),
             body,
             section(class_="panel journal-meta")[
@@ -269,10 +280,8 @@ def handout_page(
                     ]
                     if chapter_href
                     else None,
-                    form(method="post", action=f"{handout_url(handout.id)}/delete")[
-                        button(type="submit", class_="btn btn-ghost btn-danger")[
-                            icon("trash-2"), span[t("journal.withdraw")]
-                        ]
+                    a(href=f"{handout_url(handout.id)}/delete", class_="btn btn-ghost btn-danger")[
+                        icon("eye-off"), span[t("journal.withdraw")]
                     ],
                 ],
             ]
@@ -280,6 +289,7 @@ def handout_page(
             else None,
             on_maps_section(page, on_maps) if gm else None,
         ],
+        width="read",
     )
 
 

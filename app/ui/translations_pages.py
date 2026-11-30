@@ -530,7 +530,7 @@ def unfinished_page(
         t("translations.unfinished_title"),
         div(class_="tr-page")[
             page_head(
-                t("translations.eyebrow"),
+                page.t("area.settings"),
                 t("translations.unfinished_title_in", language=language),
                 t("translations.unfinished_lede"),
             ),
@@ -619,7 +619,7 @@ def builder_page(
         t("translations.builder"),
         div(class_="tr-page")[
             page_head(
-                t("translations.eyebrow"),
+                page.t("area.settings"),
                 t("translations.builder_in", language=language),
                 t("translations.builder_lede"),
             ),
@@ -684,7 +684,7 @@ def drafts_page(
         t("translations.drafts_title"),
         div(class_="tr-page")[
             page_head(
-                t("translations.eyebrow"),
+                page.t("area.settings"),
                 t("translations.drafts_title_in", language=language),
                 t("translations.drafts_lede"),
             ),
@@ -805,7 +805,7 @@ def translations_page(
         t("translations.title"),
         div(class_="tr-page")[
             page_head(
-                t("translations.eyebrow"),
+                page.t("area.settings"),
                 t("translations.title_in", language=language),
                 t("translations.lede"),
             ),

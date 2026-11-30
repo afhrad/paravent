@@ -11,7 +11,6 @@ from htpy import (
     Element,
     Node,
     a,
-    b,
     button,
     details,
     div,
@@ -46,6 +45,7 @@ from app.ui.library_links import (
     copy_snippet,
     crumbs,
     delete_link,
+    form_page,
     location_url,
     preset_place,
     saved_version,
@@ -152,7 +152,7 @@ def locations_page(
                 (t("places.heading"), None),
             ),
             page_head(
-                t("adventures.world_eyebrow"),
+                page.t("area.world"),
                 t("places.heading"),
                 t("places.lede"),
                 new_button(page, "place", t("places.new")),
@@ -337,17 +337,12 @@ def location_form_page(
     picture."""
     t = page.t
     url = location_url(location.id)
-    return app_shell(
+    return form_page(
         page,
         t("adventures.edit_title", name=location.name),
-        div(class_="formpage formpage-wide")[
-            a(href=url, class_="backlink")[icon("arrow-left"), span[location.name]],
+        [
             notice(notice_text),
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[t("places.eyebrow")],
-                    b[t("adventures.edit_title", name=location.name)],
-                ],
                 alert(error),
                 form(method="post", action=f"{url}/edit", class_="stack-form")[
                     div(class_="field")[
@@ -392,6 +387,10 @@ def location_form_page(
                 page, "place", location.id, _title(location), owner=location.scope.record_id
             ),
         ],
+        eyebrow=page.t("area.world"),
+        heading=t("adventures.edit_title", name=location.name),
+        back=(url, location.name),
+        wide=True,
         world_id=world.id,
         insert_layer=True,
         extra_scripts=("/static/js/htmx.min.js",),
@@ -410,6 +409,7 @@ def location_delete_page(page: Page, location: Location) -> Element:
         action=f"{url}/delete",
         back=url,
         submit=t("places.delete"),
+        eyebrow=page.t("area.world"),
     )
 
 

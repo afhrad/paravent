@@ -101,7 +101,7 @@ def mcp_page(
         t("mcp.title"),
         div(class_="tr-page mcp-page")[
             page_head(
-                t("settings.menu"),
+                page.t("area.settings"),
                 t("mcp.title"),
                 t("mcp.lede"),
                 div(class_="head-actions")[

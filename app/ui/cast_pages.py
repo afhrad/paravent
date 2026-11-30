@@ -78,6 +78,7 @@ from app.ui.library_links import (
     copy_snippet,
     crumbs,
     delete_link,
+    form_page,
     location_url,
     npc_url,
     preset_place,
@@ -614,7 +615,7 @@ def npcs_page(
                 (t("npcs.heading"), None),
             ),
             page_head(
-                t("adventures.world_eyebrow"),
+                page.t("area.world"),
                 t("npcs.heading"),
                 t("npcs.lede"),
                 new_button(page, "npc", t("npcs.new")),
@@ -687,7 +688,7 @@ def treasures_page(
                 (t("treasure.heading"), None),
             ),
             page_head(
-                t("adventures.world_eyebrow"),
+                page.t("area.world"),
                 t("treasure.heading"),
                 t("treasure.lede"),
                 new_button(page, "treasure", t("treasure.new")),
@@ -811,17 +812,12 @@ def npc_form_page(
     t = page.t
     url = npc_url(npc.id)
     free = ", ".join(r for r in roles if r not in KNOWN_ROLES)
-    return app_shell(
+    return form_page(
         page,
         t("adventures.edit_title", name=npc.name),
-        div(class_="formpage formpage-wide")[
-            a(href=url, class_="backlink")[icon("arrow-left"), span[npc.name]],
+        [
             notice(notice_text),
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[t("npcs.eyebrow")],
-                    b[t("adventures.edit_title", name=npc.name)],
-                ],
                 alert(error),
                 form(method="post", action=f"{url}/edit", class_="stack-form")[
                     text_field("name", t("adventures.name"), value=name, autocomplete="off"),
@@ -898,7 +894,6 @@ def npc_form_page(
                     ],
                 ],
             ],
-            # The creature picker, outside the form above (a form never holds another).
             tool_dialog(
                 page,
                 "statblock",
@@ -914,8 +909,6 @@ def npc_form_page(
             )
             if result is not None
             else None,
-            # One picture for both: the portrait is the token's picture, placed in its
-            # frame here (documentation/TOKENS.md).
             token_panel(
                 page,
                 page.token_of("npc", npc.scope.world_id, npc.id),
@@ -930,6 +923,10 @@ def npc_form_page(
                 else None,
             ),
         ],
+        eyebrow=page.t("area.world"),
+        heading=t("adventures.edit_title", name=npc.name),
+        back=(url, npc.name),
+        wide=True,
         world_id=world.id,
         insert_layer=True,
     )
@@ -960,6 +957,7 @@ def npc_delete_page(page: Page, npc: Npc) -> Element:
         action=f"{url}/delete",
         back=url,
         submit=t("npcs.delete"),
+        eyebrow=page.t("area.world"),
     )
 
 
@@ -1426,6 +1424,7 @@ def treasure_delete_page(page: Page, treasure: Treasure) -> Element:
         action=f"{url}/delete",
         back=url,
         submit=t("treasure.delete"),
+        eyebrow=page.t("area.world"),
     )
 
 

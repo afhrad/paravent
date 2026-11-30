@@ -103,6 +103,7 @@ from app.ui.library_links import (
     cover,
     crumbs,
     delete_link,
+    form_page,
     location_url,
     media_url,
     new_object_url,
@@ -559,7 +560,7 @@ def world_page(
             # The world's own page is its adventures: its settings, its other lists and
             # deleting it are the world menu's and the top bar's (CURRENT-WORLD.md §5).
             page_head(
-                world.name,
+                page.t("area.world"),
                 t("adventures.heading"),
                 book_count,
                 new_button(page, "adventure", t("adventures.new")),
@@ -858,7 +859,7 @@ def adventure_page(
             ),
             cover(adv.id, adv.cover, adv.name),
             page_head(
-                t("adventures.eyebrow"),
+                page.t("area.adventure"),
                 adv.name,
                 adv.summary,
                 div(class_="head-actions")[
@@ -882,7 +883,7 @@ def adventure_page(
             section(class_="prose-section")[
                 div(class_="section-head")[
                     h2(class_="section-title")[t("chapters.heading")],
-                    new_button(page, "chapter", t("chapters.new")),
+                    new_button(page, "chapter", t("chapters.new"), primary=False),
                 ],
                 ol(class_="list")[rows]
                 if rows
@@ -938,17 +939,12 @@ def adventure_form_page(
     t = page.t
     adv = view.adventure
     url = adventure_url(adv.id)
-    return app_shell(
+    return form_page(
         page,
         t("adventures.edit_title", name=adv.name),
-        div(class_="formpage formpage-wide")[
-            a(href=url, class_="backlink")[icon("arrow-left"), span[adv.name]],
+        [
             notice(notice_text),
             div(class_="panel")[
-                div(class_="panel-head")[
-                    span(class_="eyebrow")[t("adventures.eyebrow")],
-                    b[t("adventures.edit_title", name=adv.name)],
-                ],
                 alert(error),
                 form(method="post", action=f"{url}/edit", class_="stack-form")[
                     text_field("name", t("adventures.name"), value=name, autocomplete="off"),
@@ -994,6 +990,10 @@ def adventure_form_page(
             images_panel(page, adv.id, adv.cover, images, f"{url}/edit"),
             image_insert(page, record_id=adv.id, area_id="f-body"),
         ],
+        eyebrow=page.t("area.adventure"),
+        heading=t("adventures.edit_title", name=adv.name),
+        back=(url, adv.name),
+        wide=True,
         world_id=view.world.id,
         insert_layer=True,
     )
@@ -1078,6 +1078,7 @@ def adventure_delete_page(
         submit=t("adventures.delete"),
         hint=t("adventures.trash_hint"),
         choice=contents_choice(page, counts or {}, t("delete.keep_world")),
+        eyebrow=page.t("area.adventure"),
     )
 
 
@@ -1370,7 +1371,11 @@ def chapter_form_page(
         page,
         t("chapters.edit_title", name=ch.title),
         div(class_="prose-page chapter-edit")[
-            a(href=url, class_="backlink")[icon("arrow-left"), span[ch.title]],
+            page_head(
+                page.t("area.adventure"),
+                t("chapters.edit_title", name=ch.title),
+                back=(url, ch.title),
+            ),
             notice(notice_text),
             alert(error),
             # The preview stands beside the form, never in it: a chapter's text draws
@@ -1459,6 +1464,7 @@ def chapter_delete_page(
         submit=t("chapters.delete"),
         hint=t("adventures.trash_hint"),
         choice=contents_choice(page, counts or {}, t("delete.keep_adventure")),
+        eyebrow=page.t("area.adventure"),
     )
 
 

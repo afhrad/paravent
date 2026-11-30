@@ -202,6 +202,31 @@ preview never unmounts, so an HTMX swap in the tracker keeps working while a ref
 > the sticky bar: `ui.js` measures the bar into `--bar-h`, which sets the page's
 > `scroll-padding-top`.
 
+### The page frame (2026-11-29)
+
+Every page opens the same way and is as wide as its kind, so its left edge stays put
+between the tabs of a menu.
+
+- **The header** (`page_head`, `app/ui/heading.py`): the way back or a breadcrumb, the
+  **area** as the eyebrow, the page's **one h1**, a line on what it is for, its actions on
+  the right. The area is one of a fixed list (`area.*`): *The table, World, Adventure,
+  Character, Settings, Homebrew, Books, Help* — never the role, never the world's name
+  in place of the page's (Quests, not the world). The players' fight view keeps no visible
+  heading; its h1 is for screen readers.
+- **One primary per view**: the header's. A **New …** in a section further down is an
+  ordinary button (`new_button(primary=False)`); a row's Open is too.
+- **Width by kind** (`app_shell(width=…)`, `--w-page` / `--w-read` / `--w-form`):
+  *page* 1320 px for lists, tables, tools, dashboards, the sheet and the tracker; *read*
+  760 px for prose (help, journal, log, search) and the larger forms; *form* 640 px,
+  centred, for a form and for a question asked first. Lists (`.list`) show two columns
+  of rows where they are wide enough for two. A reference entry has a rail beside it from
+  1280 px: what links to it and its names.
+- **A form page** (`form_page`, `app/ui/library_links.py`): the header above, the form in
+  a panel without a title of its own.
+- **Asking before deleting** (`confirm_page`): the question as the h1, what goes, then one
+  solid button that does it (`btn-destructive`) and one Cancel, no second way back. As a
+  context menu's dialog, the panel alone with its title.
+
 ---
 
 ## 4. Core components

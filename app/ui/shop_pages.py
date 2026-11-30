@@ -416,7 +416,7 @@ def shop_page(
                 icon("arrow-left"), span[character_name]
             ],
             page_head(
-                t("shop.eyebrow"),
+                page.t("area.table"),
                 shop.name or t("shop.heading"),
                 t("shop.lede", markup=shop.markup, buys=shop.buys),
             ),

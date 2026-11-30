@@ -81,7 +81,7 @@ def books_page(page: Page, books: Sequence[PublishedBook], world_id: str | None)
         page,
         t("books.title"),
         div(class_="bk-page")[
-            page_head(t("books.eyebrow"), t("books.title"), t("books.lede")),
+            page_head(page.t("area.books"), t("books.title"), t("books.lede")),
             div(class_="sc-links")[
                 a(href=screen_url("quick", world_id), class_="btn btn-sm")[
                     icon("book-open", "sm"), span[t("screen.quick")]
@@ -129,7 +129,7 @@ def book_page(page: Page, book: PublishedBook, world_id: str | None, maps: Node 
             a(href=books_url(world_id), class_="backlink")[
                 icon("arrow-left"), span[t("books.title")]
             ],
-            page_head(t("books.eyebrow"), book.name, t("books.contents")),
+            page_head(page.t("area.books"), book.name, t("books.contents")),
             section(class_="panel")[_contents(book, world_id)],
             maps,
         ],

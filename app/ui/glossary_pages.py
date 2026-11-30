@@ -348,7 +348,7 @@ def open_page(
         t("glossary.open.title"),
         div(class_="gl-page")[
             a(href=_url(lang, category), class_="backlink")[t("glossary.title")],
-            page_head(t("gm.eyebrow"), t("glossary.open.title"), t("glossary.open.lede")),
+            page_head(page.t("area.settings"), t("glossary.open.title"), t("glossary.open.lede")),
             div(class_="alert ok", role="status")[t.plural("glossary.open.saved", saved)]
             if saved
             else None,
@@ -494,7 +494,7 @@ def glossary_page(
         t("glossary.title"),
         div(class_="gl-page")[
             page_head(
-                t("gm.eyebrow"),
+                page.t("area.settings"),
                 t("glossary.title"),
                 t("glossary.lede"),
                 a(href=open_url(lang, category), class_="btn")[

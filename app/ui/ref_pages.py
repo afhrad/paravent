@@ -19,6 +19,7 @@ from htpy import (
     Element,
     Node,
     a,
+    aside,
     b,
     button,
     details,
@@ -1285,34 +1286,39 @@ def reference_page(
                 ],
                 view_switch(page),
             ],
-            _printings(page, entry, printings),
-            statblock(page, entry, ctx),
-            spring_button(page, entry.world_id, entry.category, entry.name, entry.source),
-            afflict_button(
-                page, entry.world_id, entry.category, entry.name, entry.source, entry.data
-            ),
-            grant_button(page, entry.world_id, entry.category, entry.name, entry.source),
-            # Crafting magic items is downtime's (app/services/features.py).
-            formula_button(
-                page, entry.world_id, entry.category, entry.name, entry.source, entry.data
-            )
-            if "downtime" in page.features
-            else None,
-            make_from_button(page, f"{entry.name}|{entry.source}")
-            if entry.category == "item"
-            and page.identity is not None
-            and page.identity.is_gamemaster
-            and str(entry.data.get("rarity") or "none") not in ("none", "unknown")
-            else None,
-            make_from_button(page, f"{entry.name}|{entry.source}", spell=True)
-            if entry.category == "spell"
-            and page.identity is not None
-            and page.identity.is_gamemaster
-            else None,
-            _description(page, entry, ctx, description),
-            _backlinks(page, backlinks, entry.world_id) if backlinks else None,
-            _names_form(page, entry),
-            p(class_="ref-roll-result", aria_live="polite", hidden=True),
+            # The entry, and beside it on a wide screen what links to it and its names.
+            div(class_="ref-main")[
+                _printings(page, entry, printings),
+                statblock(page, entry, ctx),
+                spring_button(page, entry.world_id, entry.category, entry.name, entry.source),
+                afflict_button(
+                    page, entry.world_id, entry.category, entry.name, entry.source, entry.data
+                ),
+                grant_button(page, entry.world_id, entry.category, entry.name, entry.source),
+                # Crafting magic items is downtime's (app/services/features.py).
+                formula_button(
+                    page, entry.world_id, entry.category, entry.name, entry.source, entry.data
+                )
+                if "downtime" in page.features
+                else None,
+                make_from_button(page, f"{entry.name}|{entry.source}")
+                if entry.category == "item"
+                and page.identity is not None
+                and page.identity.is_gamemaster
+                and str(entry.data.get("rarity") or "none") not in ("none", "unknown")
+                else None,
+                make_from_button(page, f"{entry.name}|{entry.source}", spell=True)
+                if entry.category == "spell"
+                and page.identity is not None
+                and page.identity.is_gamemaster
+                else None,
+                _description(page, entry, ctx, description),
+                p(class_="ref-roll-result", aria_live="polite", hidden=True),
+            ],
+            aside(class_="ref-rail")[
+                _backlinks(page, backlinks, entry.world_id) if backlinks else None,
+                _names_form(page, entry),
+            ],
         ],
         # htmx loads a trap's "Spring it" form in place (app/ui/trap_pages.py).
         extra_scripts=("/static/js/roll.js", "/static/js/htmx.min.js"),

@@ -2124,7 +2124,7 @@ def new_character_page(
         page,
         t("chargen.title"),
         div(class_="formpage")[
-            page_head(t("chargen.eyebrow"), t("chargen.title"), t("chargen.new_lede")),
+            page_head(page.t("area.character"), t("chargen.title"), t("chargen.new_lede")),
             alert(error),
             form(method="post", action=CHARGEN_URL, class_="panel cg-new")[
                 p(class_="field-hint")[t("chargen.world_now", world=world.name)]
@@ -2146,6 +2146,7 @@ def new_character_page(
                 ],
             ],
         ],
+        width="form",
     )
 
 
