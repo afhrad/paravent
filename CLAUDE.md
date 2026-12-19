@@ -104,7 +104,7 @@ Rules that follow:
 
 ## Architecture
 
-- **Auth**: JWT in an HttpOnly cookie via python-jose, backed by a server-side session record;
+- **Auth**: JWT in an HttpOnly cookie via PyJWT (python-jose was dropped: unmaintained, unpatched advisories), backed by a server-side session record;
   passwords hashed with `bcrypt` directly (passlib is unmaintained and breaks on bcrypt 5)
 - **UI**: htpy pages styled by the token CSS in `static/css/` (copied from
   `design-reference/shared/`). No Tailwind/DaisyUI build yet — see the styling note under TECHSTACK.md's stack table.

@@ -1,6 +1,6 @@
 [project]
 name = "paravent"
-version = "0.1.517"
+version = "0.1.518"
 description = "D&D 5e tool for players and dungeon masters"
 license = "MIT"
 license-files = ["LICENSE", "NOTICE.md"]
@@ -11,7 +11,7 @@ dependencies = [
     "htpy>=25.0",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
-    "python-jose[cryptography]>=3.3",
+    "pyjwt>=2.10",
     "bcrypt>=4.1",
     "python-multipart>=0.0.12",
     "watchfiles>=0.24",
@@ -56,11 +56,6 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.11"
 strict = true
 plugins = ["pydantic.mypy"]
-
-# python-jose ships no type information.
-[[tool.mypy.overrides]]
-module = ["jose", "jose.*"]
-ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 
 from app.config import Settings
 from app.models.gamestate import Role, Session, User
@@ -248,7 +248,7 @@ class AuthService:
             "tok": session.token,
             "exp": int(expires.timestamp()),
         }
-        return str(jwt.encode(claims, self._key, algorithm=ALGORITHM))
+        return jwt.encode(claims, self._key, algorithm=ALGORITHM)
 
     def identify(self, token: str | None) -> Identity | None:
         """Resolve a cookie token to who is logged in, or None for anyone else."""
@@ -256,7 +256,7 @@ class AuthService:
             return None
         try:
             claims = jwt.decode(token, self._key, algorithms=[ALGORITHM])
-        except JWTError:
+        except jwt.PyJWTError:
             return None
         session = self._store.sessions.find(str(claims.get("sid", "")))
         user = self._store.users.find(str(claims.get("sub", "")))

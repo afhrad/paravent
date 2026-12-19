@@ -6,8 +6,8 @@ import stat
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import jwt
 import pytest
-from jose import jwt
 
 from app import cli
 from app.config import Settings
@@ -173,12 +173,12 @@ class TestSessions:
     ) -> None:
         user = auth.create_user("alice", PASSWORD)
         token = auth.start_session(user)
-        other = AuthService(store, settings.model_copy(update={"secret_key": "different"}))
+        other = AuthService(store, settings.model_copy(update={"secret_key": "a-different-key-of-thirty-two-bytes"}))
         assert other.identify(token) is None
 
     def test_forged_session_token_is_refused(self, auth: AuthService, settings: Settings) -> None:
         user = auth.create_user("alice", PASSWORD)
-        claims = jwt.get_unverified_claims(auth.start_session(user))
+        claims = jwt.decode(auth.start_session(user), options={"verify_signature": False})
         claims["tok"] = "guessed"
         forged = jwt.encode(claims, signing_key(settings), algorithm=ALGORITHM)
         assert auth.identify(forged) is None
