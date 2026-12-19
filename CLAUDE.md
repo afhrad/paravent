@@ -6,7 +6,7 @@ All project documentation lives in `documentation/`; this file stays at the root
 loaded automatically.
 
 - Read @documentation/PROJECT.md for project description
-- Read @documentation/TECHSTACK.md for technical solutions
+- Read documentation/TECHSTACK.md for technical solutions (stack, storage, corpus loading, reference resolution)
 - Read documentation/PROGRESS.md for what is built, feature by feature, before extending a feature or answering what exists
 - Read documentation/TODO.md for the working list (corrections, next steps, open questions); keep it current: add what is proposed or found, remove what is built or dropped
 - Read documentation/CHARGEN.md for the corpus analysis behind character generation (its traps and gaps)
@@ -26,47 +26,17 @@ loaded automatically.
 - Read documentation/DESIGN.md for UI/UX elements
 - Read documentation/CONTEXT-MENUS.md before touching context menus (right-click, long press, the ⋯ menus)
 - Read documentation/THEMES.md before touching themes, tokens or `static/css/tokens.css`
-- Read @documentation/TRANSLATION.md for the multilingual design
+- Read documentation/TRANSLATION.md for the multilingual design before touching translations, the glossary or units
 - Read website/README.md before touching the website (paravent.org, `website/`). When a
   feature adds a new area to Paravent, update its entry in `website/content/en.json` and
   `de.json` in the same change and run `python website/build.py` (the pages are written from
   them; "What's new" comes from the commits' `News:` trailers, the numbers from git; the
   build also writes `app/news.json`, the app's own "What's new", committed with the pages)
 
-## Environment
-
-- Python 3.11+
-- Virtual environment using uv
-- Type hints for all function signatures
-
-## Code Style
-
-- Follow PEP 8 style guidelines
-- Use type hints for function parameters and return types
-- Use dataclasses or Pydantic for data models
-- Prefer f-strings for string formatting
-- Use pathlib for file paths
-
-## Conventions
-
-- Write docstrings for public functions
-
-## Testing
-
-- Use pytest for testing
-- Use fixtures for test setup
-
 ## Commands
 
-- `python -m pytest` - Run tests
-- `uv sync` - Install dependencies (from `pyproject.toml` / `uv.lock`)
-- `python -m mypy .` - Type check
 - `uvicorn app.main:app --reload` — Start development server on port 8000
-- `pytest` — Run test suite (`pytest -n auto` runs it on every core, about 2½ minutes)
-- `pytest --cov=app` — Run tests with coverage report
-- `ruff check .` — Run linter
-- `ruff format .` — Format code
-- `mypy app/` — Type check
+- `pytest -n auto` runs the suite on every core, about 2½ minutes
 
 ## Commits
 
@@ -134,8 +104,6 @@ Rules that follow:
 
 ## Architecture
 
-- **Framework**: FastAPI with async/await throughout
-- **Validation**: Pydantic v2 models for request/response schemas
 - **Auth**: JWT in an HttpOnly cookie via python-jose, backed by a server-side session record;
   passwords hashed with `bcrypt` directly (passlib is unmaintained and breaks on bcrypt 5)
 - **UI**: htpy pages styled by the token CSS in `static/css/` (copied from
@@ -144,7 +112,6 @@ Rules that follow:
 - **UI text**: every user-visible string goes through the translator (`page.t("key")`),
   with the key added to **both** `app/i18n/en.json` and `de.json` — a test enforces it.
   Errors shown to users are `Translatable` keys, never English sentences
-- **Testing**: pytest with httpx AsyncClient for API tests
 
 ## Code Conventions
 
@@ -155,9 +122,6 @@ Rules that follow:
 
 ## Error Handling
 
-- Validation errors return 422 with Pydantic's default error format
-- Business logic errors raise HTTPException with appropriate status codes
-- Use custom exception handlers in main.py for domain-specific error types
 - Never catch broad Exception — catch specific exception types
 
 ## Things to Avoid
